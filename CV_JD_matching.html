@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Recruitment — Matching Engine Test Console</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel-2: #273449;
+    --border: #334155;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --primary: #3b82f6;
+    --primary-hover: #2563eb;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --info: #06b6d4;
+    --purple: #8b5cf6;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 1.5rem;
+    line-height: 1.5;
+  }
+  .container { max-width: 1400px; margin: 0 auto; }
+
+  header {
+    background: linear-gradient(135deg, #1e3a8a 0%, #7c3aed 100%);
+    border-radius: 12px;
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  }
+  header h1 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  header p { color: #cbd5e1; font-size: 0.95rem; }
+  header .badges {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    flex-wrap: wrap;
+  }
+  .badge {
+    background: rgba(255,255,255,0.15);
+    padding: 0.35rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    backdrop-filter: blur(4px);
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .panel h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--info);
+  }
+
+  .form-row {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-end;
+    flex-wrap: wrap;
+  }
+  .form-group {
+    flex: 1;
+    min-width: 240px;
+  }
+  label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 0.4rem;
+  }
+  input[type="text"], input[type="number"] {
+    width: 100%;
+    padding: 0.7rem 1rem;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 0.95rem;
+    font-family: inherit;
+    transition: border-color 0.15s;
+  }
+  input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+  }
+
+  button {
+    padding: 0.7rem 1.5rem;
+    border-radius: 8px;
+    border: none;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .btn-primary {
+    background: var(--primary);
+    color: white;
+  }
+  .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+  .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .btn-secondary {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { background: var(--border); }
+
+  .loading {
+    display: none;
+    text-align: center;
+    padding: 2rem;
+    color: var(--muted);
+  }
+  .loading.show { display: block; }
+  .spinner {
+    width: 40px;
+    height: 40px;
+    border: 4px solid var(--border);
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin: 0 auto 1rem;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .error-box {
+    display: none;
+    background: rgba(239,68,68,0.1);
+    border: 1px solid var(--danger);
+    color: #fca5a5;
+    padding: 1rem;
+    border-radius: 8px;
+    margin-top: 1rem;
+    font-size: 0.9rem;
+    white-space: pre-wrap;
+    font-family: "SF Mono", Monaco, monospace;
+  }
+  .error-box.show { display: block; }
+
+  #resultContainer { display: none; }
+  #resultContainer.show { display: block; }
+
+  .restore-notice {
+    display: none;
+    background: rgba(6,182,212,0.12);
+    border: 1px solid var(--info);
+    color: #a5f3fc;
+    padding: 0.7rem 1rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    font-size: 0.85rem;
+  }
+  .restore-notice.show { display: block; }
+
+  .score-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .score-card {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .score-card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--primary);
+  }
+  .score-card.skills::before { background: var(--primary); }
+  .score-card.experience::before { background: var(--warning); }
+  .score-card.qualification::before { background: var(--purple); }
+  .score-card.total::before { background: var(--success); }
+  .score-card.total {
+    grid-column: 1 / -1;
+    background: linear-gradient(135deg, rgba(16,185,129,0.15) 0%, rgba(59,130,246,0.15) 100%);
+    border: 2px solid var(--success);
+  }
+
+  .score-card .label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.5rem;
+  }
+  .score-card .value {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .score-card .value .unit {
+    font-size: 1rem;
+    color: var(--muted);
+    font-weight: 400;
+  }
+  .score-card .formula {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 0.5rem;
+    font-family: "SF Mono", Monaco, monospace;
+  }
+  .score-card .progress-bar {
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    margin-top: 0.75rem;
+    overflow: hidden;
+  }
+  .score-card .progress-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.6s ease;
+  }
+  .score-card.skills .progress-fill { background: var(--primary); }
+  .score-card.experience .progress-fill { background: var(--warning); }
+  .score-card.qualification .progress-fill { background: var(--purple); }
+  .score-card.total .progress-fill { background: var(--success); }
+
+  .verdict-banner {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 1.5rem;
+    border-radius: 12px;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+  }
+  .verdict-banner.shortlist {
+    background: linear-gradient(135deg, rgba(16,185,129,0.2), rgba(6,182,212,0.2));
+    border: 2px solid var(--success);
+  }
+  .verdict-banner.reject {
+    background: linear-gradient(135deg, rgba(239,68,68,0.2), rgba(245,158,11,0.2));
+    border: 2px solid var(--danger);
+  }
+  .verdict-banner .icon {
+    font-size: 3rem;
+    line-height: 1;
+  }
+  .verdict-banner .info h3 {
+    font-size: 1.5rem;
+    margin-bottom: 0.25rem;
+  }
+  .verdict-banner .info p {
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  @media (max-width: 900px) {
+    .two-col { grid-template-columns: 1fr; }
+  }
+
+  .list-block {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem;
+  }
+  .list-block h4 {
+    font-size: 0.95rem;
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .list-block h4.success { color: var(--success); }
+  .list-block h4.danger { color: var(--danger); }
+  .list-block ul {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .list-block li {
+    background: var(--panel);
+    padding: 0.4rem 0.8rem;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    border: 1px solid var(--border);
+  }
+  .list-block.empty li {
+    background: transparent;
+    border-style: dashed;
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  .details-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+  .details-table tr {
+    border-bottom: 1px solid var(--border);
+  }
+  .details-table tr:last-child { border-bottom: none; }
+  .details-table th, .details-table td {
+    padding: 0.75rem 1rem;
+    text-align: left;
+  }
+  .details-table th {
+    color: var(--muted);
+    font-weight: 600;
+    width: 40%;
+  }
+  .details-table td {
+    color: var(--text);
+    font-family: "SF Mono", Monaco, monospace;
+    font-size: 0.85rem;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 0.25rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .tab {
+    background: none;
+    border: none;
+    color: var(--muted);
+    padding: 0.75rem 1.25rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    border-radius: 0;
+  }
+  .tab.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+  }
+  .tab-content {
+    display: none;
+  }
+  .tab-content.active { display: block; }
+
+  pre {
+    background: #0a0f1a;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+    overflow-x: auto;
+    font-family: "SF Mono", Monaco, monospace;
+    font-size: 0.8rem;
+    line-height: 1.6;
+    max-height: 500px;
+    color: #a5d6ff;
+  }
+
+  .flow-diagram {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem 0;
+  }
+  .flow-step {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+  }
+  .flow-step .num {
+    width: 32px;
+    height: 32px;
+    background: var(--primary);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    flex-shrink: 0;
+    font-size: 0.9rem;
+  }
+  .flow-step .desc {
+    padding-top: 0.35rem;
+    font-size: 0.9rem;
+  }
+  .flow-step .desc strong {
+    color: var(--text);
+    display: block;
+    margin-bottom: 0.15rem;
+  }
+  .flow-step .desc span {
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+  .flow-step .desc code {
+    background: var(--panel-2);
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    color: var(--info);
+  }
+
+  .quick-chips {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-top: 0.5rem;
+  }
+  .chip {
+    background: var(--panel-2);
+    padding: 0.3rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    color: var(--muted);
+    cursor: pointer;
+    border: 1px solid var(--border);
+    transition: all 0.15s;
+  }
+  .chip:hover {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+  }
+
+  .text-muted { color: var(--muted); }
+  .text-success { color: var(--success); }
+  .text-danger { color: var(--danger); }
+  .text-info { color: var(--info); }
+  .text-warning { color: var(--warning); }
+  .mt-1 { margin-top: 0.5rem; }
+  .mt-2 { margin-top: 1rem; }
+  .hidden { display: none !important; }
+
+  details {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+  }
+  details summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-weight: 600;
+    user-select: none;
+  }
+  details[open] summary {
+    margin-bottom: 0.75rem;
+    color: var(--info);
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>🎯 AI Recruitment — Matching Engine Test Console</h1>
+    <p>CV Parser + Aliases + Weighted Scoring — End-to-End Demonstration</p>
+    <div class="badges">
+      <span class="badge">🧠 CV Parser v1.2.1</span>
+      <span class="badge">🔗 Skill + Education Aliases</span>
+      <span class="badge">⚖️ 50% Skills · 30% Experience · 20% Qualification</span>
+      <span class="badge">💾 Auto-Save to DB</span>
+    </div>
+  </header>
+
+  <details>
+    <summary>⚙️ API Configuration</summary>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="apiBase">Backend Base URL</label>
+        <input type="text" id="apiBase" value="http://127.0.0.1:8000">
+        <p class="text-muted mt-1" style="font-size: 0.8rem;">
+          Endpoint: <code id="endpointPreview">http://127.0.0.1:8000/api/workflows/evaluate-application/9/</code>
+        </p>
+      </div>
+    </div>
+  </details>
+
+  <!-- ============================================================
+       NO <form> ANYWHERE. Everything is a plain div + type="button".
+       ============================================================ -->
+  <div class="panel">
+    <h2>📋 Step 1 — Select Application to Evaluate</h2>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="appIdInput">Application ID</label>
+        <input type="number" id="appIdInput" value="9" placeholder="e.g. 9" min="1" autocomplete="off">
+        <div class="quick-chips">
+          <span class="chip" data-app="9">App #9 — Sudais → ML Dev ✓</span>
+          <span class="chip" data-app="5">App #5 — Ali Khan → Python Dev</span>
+          <span class="chip" data-app="3">App #3 — Sudais → ML Dev</span>
+        </div>
+      </div>
+      <div class="form-group" style="flex: 0 0 auto;">
+        <label>&nbsp;</label>
+        <button type="button" class="btn-primary" id="evaluateBtn">
+          🚀 Evaluate Application
+        </button>
+      </div>
+    </div>
+
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <p>Parsing CV, computing scores, saving to database...</p>
+    </div>
+
+    <div class="error-box" id="errorBox"></div>
+  </div>
+
+  <div id="resultContainer">
+
+    <div class="restore-notice" id="restoreNotice">
+      ℹ️ Showing the last saved evaluation (restored after page reload). Press
+      <strong>Evaluate Application</strong> again to re-run it.
+    </div>
+
+    <div class="verdict-banner" id="verdictBanner">
+      <div class="icon" id="verdictIcon">✓</div>
+      <div class="info">
+        <h3 id="verdictText">SHORTLISTED</h3>
+        <p id="verdictSubtext">Total score meets or exceeds minimum threshold</p>
+      </div>
+      <div style="margin-left: auto; text-align: right;">
+        <div class="text-muted" style="font-size: 0.8rem;">APPLICATION #</div>
+        <div style="font-size: 2rem; font-weight: 700;" id="displayAppId">—</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>👤 Step 2 — Candidate & Job Context</h2>
+      <table class="details-table">
+        <tr><th>Candidate Name</th><td id="displayCandidateName">—</td></tr>
+        <tr><th>Job Title</th><td id="displayJobTitle">—</td></tr>
+        <tr><th>Minimum Required Score</th><td id="displayMinScore">—</td></tr>
+        <tr><th>Matching ID (DB)</th><td id="displayMatchingId">—</td></tr>
+      </table>
+    </div>
+
+    <div class="panel">
+      <h2>📊 Step 3 — Score Breakdown</h2>
+      <div class="score-grid">
+        <div class="score-card skills">
+          <div class="label">Skills Match · 50% weight</div>
+          <div class="value" id="skillsValue">—<span class="unit">%</span></div>
+          <div class="formula" id="skillsFormula">matched / required × 100</div>
+          <div class="progress-bar">
+            <div class="progress-fill" id="skillsProgress" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="score-card experience">
+          <div class="label">Experience · 30% weight</div>
+          <div class="value" id="expValue">—<span class="unit">%</span></div>
+          <div class="formula" id="expFormula">min(100, candidate / required × 100)</div>
+          <div class="progress-bar">
+            <div class="progress-fill" id="expProgress" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="score-card qualification">
+          <div class="label">Qualification · 20% weight</div>
+          <div class="value" id="qualValue">—<span class="unit">%</span></div>
+          <div class="formula" id="qualFormula">matched / required × 100</div>
+          <div class="progress-bar">
+            <div class="progress-fill" id="qualProgress" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="score-card total">
+          <div class="label">Weighted Total Score</div>
+          <div class="value" id="totalValue">—<span class="unit">/ 100</span></div>
+          <div class="formula" id="totalFormula">
+            skills × 0.50 + experience × 0.30 + qualification × 0.20
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" id="totalProgress" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="list-block">
+        <h4 class="success">✓ Matched Skills</h4>
+        <ul id="matchedSkills"><li class="text-muted">None</li></ul>
+      </div>
+      <div class="list-block">
+        <h4 class="danger">✗ Missing Skills</h4>
+        <ul id="missingSkills"><li class="text-muted">None</li></ul>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="list-block">
+        <h4 class="success">✓ Matched Qualifications</h4>
+        <ul id="matchedQuals"><li class="text-muted">None</li></ul>
+      </div>
+      <div class="list-block">
+        <h4 class="danger">✗ Missing Qualifications</h4>
+        <ul id="missingQuals"><li class="text-muted">None</li></ul>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>🧮 Step 4 — Calculation Trace</h2>
+      <table class="details-table">
+        <tr><th>Candidate Experience (years)</th><td id="displayCandExp">—</td></tr>
+        <tr><th>Required Experience (years)</th><td id="displayReqExp">—</td></tr>
+        <tr><th>Skills Formula</th><td id="displaySkillsFormula">—</td></tr>
+        <tr><th>Experience Formula</th><td id="displayExpFormula">—</td></tr>
+        <tr><th>Qualification Formula</th><td id="displayQualFormula">—</td></tr>
+        <tr><th>Total Formula</th><td id="displayTotalFormula">—</td></tr>
+      </table>
+    </div>
+
+    <div class="panel">
+      <div class="tabs">
+        <button type="button" class="tab active" data-tab="json">📄 Raw Response JSON</button>
+        <button type="button" class="tab" data-tab="flow">🔄 System Flow</button>
+      </div>
+      <div class="tab-content active" id="tab-json">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+          <span class="text-muted" style="font-size: 0.85rem;">Full API response (for faculty demonstration)</span>
+          <button type="button" class="btn-secondary" id="copyJsonBtn" style="padding: 0.4rem 1rem; font-size: 0.8rem;">📋 Copy</button>
+        </div>
+        <pre id="jsonOutput"></pre>
+      </div>
+      <div class="tab-content" id="tab-flow">
+        <div class="flow-diagram">
+          <div class="flow-step">
+            <div class="num">1</div>
+            <div class="desc">
+              <strong>HR selects Application #<span id="flowAppId">—</span></strong>
+              <span>POST <code>/api/workflows/evaluate-application/{id}/</code></span>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="num">2</div>
+            <div class="desc">
+              <strong>View validates application exists</strong>
+              <span><code>Application.objects.get(pk=id)</code></span>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="num">3</div>
+            <div class="desc">
+              <strong>Resume file is parsed by CV Parser</strong>
+              <span>PDF/DOCX → structured JSON (skills, education, experience)</span>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="num">4</div>
+            <div class="desc">
+              <strong>Aliases canonicalize both sides</strong>
+              <span><code>"JS" → "javascript"</code> · <code>"BSCS" → "bachelors"</code></span>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="num">5</div>
+            <div class="desc">
+              <strong>3 component scores computed</strong>
+              <span>Skills (50%) · Experience (30%) · Qualification (20%)</span>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="num">6</div>
+            <div class="desc">
+              <strong>Weighted total + verdict</strong>
+              <span><code>total = Σ(score × weight)</code> · compared vs minimum_score</span>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="num">7</div>
+            <div class="desc">
+              <strong>ResumeMatching row saved in DB</strong>
+              <span>Persisted for HR dashboard, audit trail</span>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="num">8</div>
+            <div class="desc">
+              <strong>JSON response returned to frontend</strong>
+              <span>Displayed above with breakdown</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="text-align: center;">
+      <button type="button" class="btn-secondary" id="clearBtn">🗑️ Clear and Start Over</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ============================================================
+     0) REFRESH GUARDS
+     Any submit / Enter / implicit button behaviour is killed here,
+     even if this page gets embedded inside a parent <form>.
+     ============================================================ */
+  window.addEventListener("submit", function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+    return false;
+  }, true);
+
+  window.addEventListener("keydown", function (e) {
+    var t = e.target;
+    var isTextField = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA");
+    if (e.key === "Enter" && !isTextField) {
+      e.preventDefault();
+      return false;
+    }
+  }, true);
+
+  /* ============================================================
+     1) REFS
+     ============================================================ */
+  var $ = function (id) { return document.getElementById(id); };
+
+  var apiBaseInput   = $("apiBase");
+  var endpointPreview= $("endpointPreview");
+  var appIdInput     = $("appIdInput");
+  var evaluateBtn    = $("evaluateBtn");
+  var loading        = $("loading");
+  var errorBox       = $("errorBox");
+  var resultContainer= $("resultContainer");
+  var clearBtn       = $("clearBtn");
+  var copyJsonBtn    = $("copyJsonBtn");
+  var jsonOutput     = $("jsonOutput");
+  var restoreNotice  = $("restoreNotice");
+
+  /* ============================================================
+     2) PERSISTENCE (makes the result survive any reload)
+     ============================================================ */
+  var STORAGE_KEY = "aiRecruit.lastEvaluation.v1";
+
+  function saveResult(payload, elapsed) {
+    try {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
+        payload: payload,
+        elapsed: elapsed,
+        ts: Date.now()
+      }));
+    } catch (e) { /* storage disabled — ignore */ }
+  }
+
+  function loadResult() {
+    try {
+      var raw = sessionStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      var obj = JSON.parse(raw);
+      if (obj && obj.payload) return obj;
+    } catch (e) { /* corrupt / disabled — ignore */ }
+    return null;
+  }
+
+  function clearStoredResult() {
+    try { sessionStorage.removeItem(STORAGE_KEY); } catch (e) {}
+  }
+
+  /* ============================================================
+     3) ENDPOINT PREVIEW
+     ============================================================ */
+  function updateEndpointPreview() {
+    var base = (apiBaseInput.value || "").trim().replace(/\/+$/, "");
+    var id = appIdInput.value || "{id}";
+    endpointPreview.textContent = base + "/api/workflows/evaluate-application/" + id + "/";
+  }
+  apiBaseInput.addEventListener("input", updateEndpointPreview);
+  appIdInput.addEventListener("input", updateEndpointPreview);
+  updateEndpointPreview();
+
+  /* ============================================================
+     4) QUICK CHIPS
+     ============================================================ */
+  Array.prototype.forEach.call(document.querySelectorAll(".chip"), function (chip) {
+    chip.addEventListener("click", function (e) {
+      e.preventDefault();
+      appIdInput.value = chip.getAttribute("data-app");
+      updateEndpointPreview();
+    });
+  });
+
+  /* ============================================================
+     5) EVALUATE
+     ============================================================ */
+  function hideError() { errorBox.classList.remove("show"); }
+  function showError(msg) {
+    errorBox.textContent = msg;
+    errorBox.classList.add("show");
+  }
+
+  function runEvaluation() {
+    var appId = (appIdInput.value || "").trim();
+    if (!appId) {
+      showError("Please enter an Application ID");
+      return;
+    }
+
+    var base = (apiBaseInput.value || "").trim().replace(/\/+$/, "");
+    var url = base + "/api/workflows/evaluate-application/" + appId + "/";
+
+    evaluateBtn.disabled = true;
+    hideError();
+    restoreNotice.classList.remove("show");
+    resultContainer.classList.remove("show");
+    loading.classList.add("show");
+
+    var startTime = (window.performance && performance.now) ? performance.now() : Date.now();
+
+    fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      cache: "no-store"
+    })
+      .then(function (response) {
+        var elapsed = Math.round(
+          ((window.performance && performance.now) ? performance.now() : Date.now()) - startTime
+        );
+        return response.text().then(function (txt) {
+          var parsed = null;
+          try { parsed = txt ? JSON.parse(txt) : null; } catch (e) { parsed = null; }
+          if (!response.ok) {
+            var msg = (parsed && (parsed.message || parsed.detail || parsed.error)) ||
+                      ("HTTP " + response.status + " " + response.statusText);
+            throw new Error(msg);
+          }
+          if (parsed === null) {
+            throw new Error("Server returned a non-JSON response.");
+          }
+          return { data: parsed, elapsed: elapsed };
+        });
+      })
+      .then(function (res) {
+        // Backend envelope: { success, message, data }
+        var payload = (res.data && typeof res.data === "object" && "data" in res.data)
+          ? res.data.data
+          : res.data;
+
+        if (!payload || typeof payload !== "object") {
+          throw new Error("Unexpected response shape from server.");
+        }
+
+        renderResult(payload, res.elapsed);
+        saveResult(payload, res.elapsed);
+
+        restoreNotice.classList.remove("show");
+        resultContainer.classList.add("show");
+
+        setTimeout(function () {
+          try { resultContainer.scrollIntoView({ behavior: "smooth", block: "start" }); }
+          catch (e) { window.scrollTo(0, resultContainer.offsetTop); }
+        }, 100);
+      })
+      .catch(function (err) {
+        console.error("Evaluate error:", err);
+        showError(
+          "❌ " + err.message +
+          "\n\nCheck:\n• Backend running at " + base +
+          "\n• Application #" + appId + " exists" +
+          "\n• CORS configured for this origin"
+        );
+      })
+      .then(function () {
+        evaluateBtn.disabled = false;
+        loading.classList.remove("show");
+      });
+  }
+
+  evaluateBtn.addEventListener("click", function (event) {
+    event.preventDefault();
+    event.stopPropagation();
+    runEvaluation();
+    return false;
+  });
+
+  // Enter inside the ID field runs the evaluation instead of submitting anything
+  appIdInput.addEventListener("keydown", function (event) {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      event.stopPropagation();
+      runEvaluation();
+      return false;
+    }
+  });
+
+  /* ============================================================
+     6) RENDER
+     ============================================================ */
+  function setScore(prefix, value) {
+    var el  = $(prefix + "Value");
+    var bar = $(prefix + "Progress");
+    var v = Number(value);
+    if (!isFinite(v)) v = 0;
+    if (prefix === "total") {
+      el.innerHTML = v + '<span class="unit">/ 100</span>';
+    } else {
+      el.innerHTML = v + '<span class="unit">%</span>';
+    }
+    bar.style.width = Math.max(0, Math.min(100, v)) + "%";
+  }
+
+  function renderList(id, arr, isEmptyIsGood) {
+    var ul = $(id);
+    if (!arr || arr.length === 0) {
+      ul.innerHTML = '<li class="text-muted">' +
+        (isEmptyIsGood ? "None — good!" : "None") + "</li>";
+      ul.classList.add("empty");
+    } else {
+      ul.classList.remove("empty");
+      ul.innerHTML = arr.map(function (x) {
+        return "<li>" + escapeHtml(String(x)) + "</li>";
+      }).join("");
+    }
+  }
+
+  function escapeHtml(s) {
+    return String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function renderResult(r, elapsed) {
+    r = r || {};
+    var d = r.details || {};
+
+    var mSkills  = d.matched_skills || [];
+    var msSkills = d.missing_skills || [];
+    var mQuals   = d.matched_qualifications || [];
+    var msQuals  = d.missing_qualifications || [];
+
+    var skillsScore = Number(r.skills_score) || 0;
+    var expScore    = Number(r.experience_score) || 0;
+    var qualScore   = Number(r.qualification_score) || 0;
+    var totalScore  = Number(r.total_score) || 0;
+    var minScore    = Number(r.minimum_score) || 0;
+
+    var candExp = Number(d.candidate_experience);
+    if (!isFinite(candExp)) candExp = 0;
+    var reqExp = Number(d.required_experience);
+    if (!isFinite(reqExp)) reqExp = 0;
+
+    /* ---- verdict banner ---- */
+    var banner  = $("verdictBanner");
+    var icon    = $("verdictIcon");
+    var vText   = $("verdictText");
+    var vSub    = $("verdictSubtext");
+
+    var verdictRaw = String(r.verdict == null ? "" : r.verdict).toLowerCase();
+    var isShortlist = verdictRaw.indexOf("short") === 0; // "shortlist" / "shortlisted"
+
+    if (isShortlist) {
+      banner.className = "verdict-banner shortlist";
+      icon.textContent = "✅";
+      vText.textContent = "SHORTLISTED";
+      vSub.textContent = "Score " + totalScore + "% meets minimum threshold (" + minScore + "%)";
+    } else {
+      banner.className = "verdict-banner reject";
+      icon.textContent = "❌";
+      vText.textContent = "REJECTED";
+      vSub.textContent = "Score " + totalScore + "% below minimum threshold (" + minScore + "%)";
+    }
+
+    /* ---- context ---- */
+    $("displayAppId").textContent = (r.application_id != null ? r.application_id : "—");
+    $("flowAppId").textContent    = (r.application_id != null ? r.application_id : "—");
+
+    $("displayCandidateName").textContent = r.candidate_name || "—";
+    $("displayJobTitle").textContent      = r.job_title || "—";
+    $("displayMinScore").textContent      = minScore + "%";
+    $("displayMatchingId").textContent    = (r.matching_id != null ? r.matching_id : "—");
+
+    /* ---- score cards ---- */
+    setScore("skills", skillsScore);
+    setScore("exp", expScore);
+    setScore("qual", qualScore);
+    setScore("total", totalScore);
+
+    /* ---- inline formulas ---- */
+    var skillsTotal = mSkills.length + msSkills.length;
+    var qualsTotal  = mQuals.length + msQuals.length;
+
+    $("skillsFormula").textContent =
+      mSkills.length + " matched / " + skillsTotal + " required";
+
+    $("expFormula").textContent = reqExp > 0
+      ? "min(100, " + candExp + " / " + reqExp + " × 100)"
+      : "no experience requirement → full credit";
+
+    $("qualFormula").textContent =
+      mQuals.length + " matched / " + qualsTotal + " required";
+
+    $("totalFormula").textContent =
+      skillsScore + " × 0.50 + " + expScore + " × 0.30 + " + qualScore + " × 0.20 = " + totalScore;
+
+    /* ---- calculation trace ---- */
+    $("displayCandExp").textContent = candExp + " years";
+    $("displayReqExp").textContent  = reqExp + " years";
+
+    $("displaySkillsFormula").textContent =
+      "(" + mSkills.length + " / " + skillsTotal + ") × 100 = " + skillsScore + "%";
+
+    $("displayExpFormula").textContent = reqExp > 0
+      ? "min(100, " + candExp + " / " + reqExp + " × 100) = " + expScore + "%"
+      : "no experience requirement → " + expScore + "%";
+
+    $("displayQualFormula").textContent =
+      "(" + mQuals.length + " / " + qualsTotal + ") × 100 = " + qualScore + "%";
+
+    $("displayTotalFormula").textContent =
+      skillsScore + "×0.5 + " + expScore + "×0.3 + " + qualScore + "×0.2 = " + totalScore + "%";
+
+    /* ---- lists ---- */
+    renderList("matchedSkills", mSkills, false);
+    renderList("missingSkills", msSkills, true);
+    renderList("matchedQuals", mQuals, false);
+    renderList("missingQuals", msQuals, true);
+
+    /* ---- raw json ---- */
+    jsonOutput.textContent = JSON.stringify(r, null, 2);
+  }
+
+  /* ============================================================
+     7) RESTORE ON LOAD (refresh-proof)
+     ============================================================ */
+  var stored = loadResult();
+  if (stored) {
+    try {
+      renderResult(stored.payload, stored.elapsed);
+      resultContainer.classList.add("show");
+      restoreNotice.classList.add("show");
+    } catch (e) {
+      console.warn("Could not restore previous result:", e);
+      clearStoredResult();
+    }
+  }
+
+  /* ============================================================
+     8) COPY JSON
+     ============================================================ */
+  copyJsonBtn.addEventListener("click", function (event) {
+    event.preventDefault();
+    event.stopPropagation();
+
+    var text = jsonOutput.textContent || "";
+    var done = function () {
+      var orig = "📋 Copy";
+      copyJsonBtn.textContent = "✅ Copied!";
+      setTimeout(function () { copyJsonBtn.textContent = orig; }, 1500);
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function () {
+        fallbackCopy(text, done);
+      });
+    } else {
+      fallbackCopy(text, done);
+    }
+    return false;
+  });
+
+  function fallbackCopy(text, done) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-1000px";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); done(); }
+    catch (e) { window.alert("Copy failed — please select the JSON manually."); }
+    document.body.removeChild(ta);
+  }
+
+  /* ============================================================
+     9) TABS
+     ============================================================ */
+  Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (tab) {
+    tab.addEventListener("click", function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+
+      Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (t) {
+        t.classList.remove("active");
+      });
+      Array.prototype.forEach.call(document.querySelectorAll(".tab-content"), function (c) {
+        c.classList.remove("active");
+      });
+
+      tab.classList.add("active");
+      var target = $("tab-" + tab.getAttribute("data-tab"));
+      if (target) target.classList.add("active");
+      return false;
+    });
+  });
+
+  /* ============================================================
+     10) CLEAR
+     ============================================================ */
+  clearBtn.addEventListener("click", function (event) {
+    event.preventDefault();
+    event.stopPropagation();
+
+    resultContainer.classList.remove("show");
+    restoreNotice.classList.remove("show");
+    hideError();
+    clearStoredResult();
+    jsonOutput.textContent = "";
+
+    try { window.scrollTo({ top: 0, behavior: "smooth" }); }
+    catch (e) { window.scrollTo(0, 0); }
+
+    return false;
+  });
+
+})();
+</script>
+</body>
+</html>

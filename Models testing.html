@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Recruitment — Model Tester</title>
+<style>
+  :root {
+    --bg: #f8fafc; --panel: #ffffff; --panel-2: #f1f5f9;
+    --border: #e2e8f0; --border-strong: #cbd5e1;
+    --text: #1e293b; --muted: #64748b;
+    --primary: #3b82f6; --primary-hover: #2563eb;
+    --success: #10b981; --success-bg: #ecfdf5;
+    --warning: #f59e0b; --danger: #ef4444; --danger-bg: #fef2f2;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.55;
+    padding: 2rem 1.5rem; min-height: 100vh;
+  }
+  .container { max-width: 1100px; margin: 0 auto; }
+  header {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 1.5rem 1.75rem; margin-bottom: 1.5rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  header h1 { font-size: 1.4rem; font-weight: 700; margin-bottom: 0.25rem; }
+  header p { color: var(--muted); font-size: 0.9rem; margin-bottom: 1rem; }
+  .api-config {
+    display: flex; gap: 0.6rem; align-items: center;
+    background: var(--panel-2); padding: 0.6rem 0.9rem;
+    border-radius: 8px; font-size: 0.85rem;
+  }
+  .api-config label { font-weight: 600; color: var(--muted); margin: 0; }
+  .api-config input {
+    flex: 1; background: white; border: 1px solid var(--border);
+    padding: 0.4rem 0.75rem; border-radius: 6px;
+    font-family: "SF Mono", Monaco, monospace; font-size: 0.85rem; color: var(--text);
+  }
+  .api-config input:focus { outline: none; border-color: var(--primary); }
+  .tabs {
+    display: flex; gap: 0.25rem; margin-bottom: 1.25rem;
+    overflow-x: auto; border-bottom: 2px solid var(--border);
+  }
+  .tab {
+    background: transparent; border: none; color: var(--muted);
+    padding: 0.8rem 1.1rem; font-size: 0.9rem; font-weight: 600;
+    cursor: pointer; border-bottom: 2px solid transparent;
+    margin-bottom: -2px; white-space: nowrap;
+    transition: all 0.15s; font-family: inherit;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+  .panel {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 1.75rem; margin-bottom: 1.25rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .panel h2 {
+    font-size: 1.1rem; font-weight: 700; margin-bottom: 0.25rem;
+    color: var(--text); display: flex; align-items: center; gap: 0.5rem;
+  }
+  .panel .endpoint-hint {
+    font-size: 0.75rem; color: var(--muted);
+    font-family: "SF Mono", Monaco, monospace;
+    background: var(--panel-2); padding: 0.15rem 0.5rem;
+    border-radius: 4px; display: inline-block; margin-bottom: 1.25rem;
+  }
+  label {
+    display: block; font-size: 0.82rem; color: var(--text);
+    font-weight: 600; margin-bottom: 0.4rem;
+  }
+  input[type="text"], input[type="number"], input[type="file"], textarea, select {
+    width: 100%; padding: 0.65rem 0.9rem; background: white;
+    border: 1px solid var(--border); border-radius: 8px;
+    color: var(--text); font-family: inherit; font-size: 0.9rem;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  input:focus, textarea:focus, select:focus {
+    outline: none; border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.12);
+  }
+  textarea { min-height: 85px; resize: vertical; }
+  select { cursor: pointer; }
+  .form-group { margin-bottom: 1rem; }
+  .form-row {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.9rem;
+  }
+  button.btn {
+    padding: 0.7rem 1.4rem; border: none; border-radius: 8px;
+    font-size: 0.9rem; font-weight: 600; cursor: pointer;
+    transition: all 0.15s; display: inline-flex; align-items: center;
+    gap: 0.4rem; font-family: inherit;
+  }
+  button.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-primary { background: var(--primary); color: white; }
+  .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+  .btn-secondary { background: white; color: var(--text); border: 1px solid var(--border-strong); }
+  .btn-secondary:hover:not(:disabled) { background: var(--panel-2); }
+  .btn-row { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.5rem; }
+  .loading {
+    display: none; align-items: center; gap: 0.75rem;
+    padding: 0.75rem 0; color: var(--muted); font-size: 0.9rem;
+  }
+  .loading.active { display: flex; }
+  .spinner {
+    width: 18px; height: 18px; border: 2.5px solid var(--border);
+    border-top-color: var(--primary); border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .result {
+    display: none; background: white; border: 1px solid var(--border);
+    border-radius: 8px; padding: 1rem; margin-top: 1rem;
+  }
+  .result.show { display: block; }
+  .result.success { border-color: var(--success); background: var(--success-bg); }
+  .result.error { border-color: var(--danger); background: var(--danger-bg); }
+  .result .title {
+    font-weight: 600; margin-bottom: 0.75rem;
+    display: flex; align-items: center; gap: 0.4rem; font-size: 0.9rem;
+  }
+  .result.success .title { color: var(--success); }
+  .result.error .title { color: var(--danger); }
+  .result-content {
+    background: #f8fafc; border: 1px solid var(--border);
+    padding: 0.75rem; border-radius: 6px;
+    font-family: "SF Mono", Monaco, monospace; font-size: 0.78rem;
+    color: #334155; overflow-x: auto; max-height: 380px;
+    white-space: pre-wrap; word-break: break-word; line-height: 1.6;
+  }
+  .result .question-big {
+    font-size: 1rem; color: var(--text); padding: 1rem;
+    background: white; border-radius: 8px;
+    border-left: 4px solid var(--success); margin-bottom: 0.75rem;
+    line-height: 1.65;
+  }
+  .score-big {
+    font-size: 2.8rem; font-weight: 700; color: var(--primary);
+    text-align: center; margin: 0.5rem 0; line-height: 1;
+  }
+  .score-max { font-size: 1.4rem; color: var(--muted); }
+  .meta-line { font-size: 0.8rem; color: var(--muted); margin-top: 0.3rem; }
+  .meta-line strong { color: var(--text); font-weight: 600; }
+  .notice {
+    background: #eff6ff; border: 1px solid #bfdbfe;
+    color: #1e40af; padding: 0.7rem 1rem;
+    border-radius: 8px; font-size: 0.82rem; margin-bottom: 1rem;
+  }
+  .hint { font-size: 0.75rem; color: var(--muted); margin-top: 0.35rem; font-style: italic; }
+  .sample-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 0.6rem; margin-top: 0.5rem; max-height: 380px;
+    overflow-y: auto; padding: 0.25rem;
+    border: 1px dashed var(--border); border-radius: 8px;
+  }
+  .sample-card {
+    background: white; border: 1.5px solid var(--border);
+    border-radius: 8px; padding: 0.7rem 0.85rem;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .sample-card:hover {
+    border-color: var(--primary);
+    box-shadow: 0 2px 8px rgba(59,130,246,0.15);
+    transform: translateY(-1px);
+  }
+  .sample-card.selected {
+    border-color: var(--primary); background: #eff6ff;
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+  }
+  .sample-card .sc-label {
+    font-weight: 600; color: var(--text); font-size: 0.82rem;
+    margin-bottom: 0.35rem; line-height: 1.35;
+  }
+  .sample-card .sc-preview {
+    color: var(--muted); font-size: 0.72rem; line-height: 1.4;
+    overflow: hidden; display: -webkit-box;
+    -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  }
+  .selected-info {
+    margin-top: 0.75rem; padding: 0.6rem 0.85rem;
+    background: var(--panel-2); border-radius: 6px;
+    font-size: 0.8rem; color: var(--muted); display: none;
+  }
+  .selected-info.show { display: block; }
+  .selected-info strong { color: var(--text); }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>🎯 AI Recruitment — Model Tester</h1>
+    <p>Test question generation, answer scoring & CV parsing from one console.</p>
+    <div class="api-config">
+      <label>API:</label>
+      <input type="text" id="apiBase" value="http://127.0.0.1:8000" spellcheck="false">
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button type="button" class="tab active" data-tab="question">🎯 Question Generator</button>
+    <button type="button" class="tab" data-tab="score">📝 Answer Scorer</button>
+    <button type="button" class="tab" data-tab="cv">📄 CV Parser</button>
+  </nav>
+
+  <!-- TAB 1: QUESTION GENERATOR -->
+  <section id="tab-question" class="tab-content active">
+    <div class="panel">
+      <h2>🎯 Generate Interview Question</h2>
+      <span class="endpoint-hint">POST /api/ai/generate-question/</span>
+      <div class="form-group">
+        <label>📚 Load a sample (optional)</label>
+        <select id="qgSample"><option value="">— Choose a sample —</option></select>
+        <p class="hint">Select karte hi saare fields auto-fill ho jayenge.</p>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Job Title *</label>
+          <input type="text" id="qgJobTitle" placeholder="e.g. Python Django Developer">
+        </div>
+        <div class="form-group">
+          <label>Required Experience *</label>
+          <input type="text" id="qgExperience" placeholder="e.g. 2-3 years">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Job Description *</label>
+        <textarea id="qgDescription" placeholder="Describe the role, responsibilities, and requirements..."></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Skills (comma-separated) *</label>
+          <input type="text" id="qgSkills" placeholder="e.g. Python, Django, REST APIs">
+        </div>
+        <div class="form-group">
+          <label>Question Type</label>
+          <select id="qgType">
+            <option value="Basic">Basic</option>
+            <option value="Scenario" selected>Scenario</option>
+            <option value="Intermediate">Intermediate</option>
+            <option value="Advanced">Advanced</option>
+            <option value="Behavioral">Behavioral</option>
+          </select>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="qgRun">🚀 Generate Question</button>
+        <button type="button" class="btn btn-secondary" id="qgClear">🗑️ Clear</button>
+      </div>
+      <div class="loading" id="qgLoading"><div class="spinner"></div> Generating question...</div>
+      <div class="result" id="qgResult"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: ANSWER SCORER -->
+  <section id="tab-score" class="tab-content">
+    <div class="panel">
+      <h2>📝 Score an Answer</h2>
+      <span class="endpoint-hint">POST /api/ai/score-answer/</span>
+      <div class="form-group">
+        <label>📚 Sample Q&A (click a card to load)</label>
+        <div class="sample-grid" id="scSampleGrid"></div>
+        <div class="selected-info" id="scSelectedInfo"></div>
+      </div>
+      <div class="form-group">
+        <label>Question *</label>
+        <textarea id="scQuestion" placeholder="The interview question..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>Answer *</label>
+        <textarea id="scAnswer" placeholder="The candidate's answer..." style="min-height: 160px;"></textarea>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="scRun">📊 Get Score</button>
+        <button type="button" class="btn btn-secondary" id="scClear">🗑️ Clear</button>
+      </div>
+      <div class="loading" id="scLoading"><div class="spinner"></div> Scoring answer...</div>
+      <div class="result" id="scResult"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: CV PARSER -->
+  <section id="tab-cv" class="tab-content">
+    <div class="panel">
+      <h2>📄 Parse CV / Resume</h2>
+      <span class="endpoint-hint">POST /api/ai/parse-cv/</span>
+      <div class="form-group">
+        <label>Upload CV (PDF or DOCX) *</label>
+        <input type="file" id="cvFile" accept=".pdf,.docx">
+        <p class="hint">Max 10 MB. Text-based PDFs work best. Scanned PDFs need OCR installed.</p>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="cvRun">📄 Parse CV</button>
+        <button type="button" class="btn btn-secondary" id="cvClear">🗑️ Clear</button>
+      </div>
+      <div class="loading" id="cvLoading"><div class="spinner"></div> Parsing CV...</div>
+      <div class="result" id="cvResult"></div>
+    </div>
+
+    <div class="panel">
+      <h2>📄 Parse CV by Resume ID</h2>
+      <span class="endpoint-hint">POST /api/ai/parse-cv/{resume_id}/</span>
+      <div class="notice">
+        ⚠️ This endpoint requires a logged-in session. Login via <code>/api/auth/login/</code> first.
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Resume ID</label>
+          <input type="number" id="cvResumeId" placeholder="e.g. 1" min="1">
+        </div>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="cvIdRun">📄 Parse by ID</button>
+      </div>
+      <div class="loading" id="cvIdLoading"><div class="spinner"></div> Fetching...</div>
+      <div class="result" id="cvIdResult"></div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* === GLOBAL REFRESH GUARDS === */
+  window.addEventListener("submit", function (e) { e.preventDefault(); e.stopPropagation(); return false; }, true);
+  window.addEventListener("keydown", function (e) {
+    var t = e.target;
+    var isTextField = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT");
+    if (e.key === "Enter" && !isTextField) { e.preventDefault(); return false; }
+  }, true);
+
+  var $ = function (id) { return document.getElementById(id); };
+  var apiBaseInput = $("apiBase");
+  apiBaseInput.value = localStorage.getItem("aiRecruit.apiBase") || "http://127.0.0.1:8000";
+  apiBaseInput.addEventListener("change", function () {
+    localStorage.setItem("aiRecruit.apiBase", apiBaseInput.value.trim());
+  });
+  function apiBase() { return (apiBaseInput.value || "").trim().replace(/\/+$/, ""); }
+
+  if (window.location.protocol === "file:") {
+    var warn = document.createElement("div");
+    warn.className = "notice";
+    warn.innerHTML = "⚠️ <strong>file:// detected.</strong> Serve over HTTP (VS Code Live Server, port 5500).";
+    var header = document.querySelector("header");
+    if (header) header.parentNode.insertBefore(warn, header.nextSibling);
+  }
+
+  /* === TABS === */
+  document.querySelectorAll(".tab").forEach(function (tab) {
+    tab.addEventListener("click", function (e) {
+      e.preventDefault(); e.stopPropagation();
+      document.querySelectorAll(".tab").forEach(function (t) { t.classList.remove("active"); });
+      document.querySelectorAll(".tab-content").forEach(function (c) { c.classList.remove("active"); });
+      tab.classList.add("active");
+      var target = $("tab-" + tab.dataset.tab);
+      if (target) target.classList.add("active");
+    });
+  });
+
+  /* === HELPERS === */
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function showResult(id, opts) {
+    var el = $(id);
+    var isError = opts.isError === true;
+    el.className = "result show " + (isError ? "error" : "success");
+    var html = '<div class="title">' + (isError ? "❌ Error" : "✅ Success") + "</div>";
+    if (opts.html) html += opts.html;
+    if (opts.json !== undefined) {
+      html += '<div class="result-content">' + esc(JSON.stringify(opts.json, null, 2)) + "</div>";
+    }
+    el.innerHTML = html;
+  }
+  function showLoading(id, on) { var el = $(id); if (el) el.classList.toggle("active", !!on); }
+  async function apiCall(path, options) {
+    var url = apiBase() + path;
+    var response = await fetch(url, Object.assign({ credentials: "include" }, options || {}));
+    var text = await response.text();
+    var data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+    return { ok: response.ok, status: response.status, data: data, text: text };
+  }
+  function disableBtn(id, on) { var b = $(id); if (b) b.disabled = !!on; }
+
+  /* ============================================================
+     QUESTION GENERATOR SAMPLES (18 total)
+     ============================================================ */
+  var QUESTION_SAMPLES = [
+    /* --- TECH --- */
+    { label: "Python Django Developer — Scenario", job_title: "Python Django Developer",
+      job_description: "We are building an AI-based recruitment system. The developer will design REST APIs, integrate AI models, and work with PostgreSQL.",
+      required_experience: "2-3 years", skills: "Python, Django, REST APIs, PostgreSQL, Docker, Git", question_type: "Scenario" },
+    { label: "Data Scientist — Intermediate", job_title: "Data Scientist",
+      job_description: "Build machine learning models for churn prediction and integrate with data pipelines.",
+      required_experience: "3-5 years", skills: "Python, scikit-learn, Pandas, SQL, Machine Learning, Statistics", question_type: "Intermediate" },
+    { label: "React Frontend Developer — Basic", job_title: "React Frontend Developer",
+      job_description: "Build responsive UIs using React and TypeScript. Integrate with REST APIs.",
+      required_experience: "1-2 years", skills: "React, TypeScript, JavaScript, HTML, CSS, REST APIs", question_type: "Basic" },
+    { label: "DevOps Engineer — Advanced", job_title: "DevOps Engineer",
+      job_description: "Design CI/CD pipelines, manage Kubernetes clusters, and automate infrastructure using Terraform on AWS.",
+      required_experience: "4-6 years", skills: "Docker, Kubernetes, Terraform, AWS, CI/CD, Linux, Jenkins", question_type: "Advanced" },
+    { label: "ML Engineer — Behavioral", job_title: "Machine Learning Engineer",
+      job_description: "Deploy ML models to production, monitor performance, and collaborate with data scientists.",
+      required_experience: "2-4 years", skills: "Python, PyTorch, MLOps, Docker, Kubernetes, Machine Learning", question_type: "Behavioral" },
+    { label: "Backend Developer (Node.js) — Intermediate", job_title: "Backend Developer",
+      job_description: "Build scalable REST APIs using Node.js and Express. Work with MongoDB and Redis.",
+      required_experience: "2-4 years", skills: "Node.js, Express, MongoDB, Redis, REST APIs, JavaScript", question_type: "Intermediate" },
+    { label: "Frontend Developer (Vue.js) — Scenario", job_title: "Frontend Developer",
+      job_description: "Build interactive dashboards using Vue.js and integrate with backend APIs.",
+      required_experience: "1-3 years", skills: "Vue.js, JavaScript, HTML, CSS, REST APIs, Git", question_type: "Scenario" },
+    { label: "Full Stack Developer — Advanced", job_title: "Full Stack Developer",
+      job_description: "Work across frontend and backend. Build end-to-end features using React and Django.",
+      required_experience: "4-6 years", skills: "React, Django, Python, PostgreSQL, REST APIs, Docker, Git", question_type: "Advanced" },
+    /* --- TEACHING --- */
+    { label: "Primary School Teacher — Basic", job_title: "Primary School Teacher",
+      job_description: "Teach core subjects (English, Math, Science) to grade 3-5 students.",
+      required_experience: "1-2 years", skills: "Classroom Management, Lesson Planning, Communication, Patience, Creativity", question_type: "Basic" },
+    { label: "High School Math Teacher — Scenario", job_title: "High School Math Teacher",
+      job_description: "Teach algebra, geometry, and calculus to grade 9-12 students. Prepare them for board exams.",
+      required_experience: "2-4 years", skills: "Mathematics, Algebra, Geometry, Calculus, Lesson Planning, Student Assessment", question_type: "Scenario" },
+    { label: "English Lecturer — Behavioral", job_title: "English Lecturer",
+      job_description: "Teach English Literature and Composition at undergraduate level.",
+      required_experience: "3-5 years", skills: "English Literature, Academic Writing, Public Speaking, Research, Mentoring", question_type: "Behavioral" },
+    { label: "Computer Science Instructor — Intermediate", job_title: "Computer Science Instructor",
+      job_description: "Teach programming fundamentals, data structures, and algorithms to undergraduate students.",
+      required_experience: "2-3 years", skills: "Python, Java, Data Structures, Algorithms, Teaching, Curriculum Design", question_type: "Intermediate" },
+    { label: "University Professor (CS) — Advanced", job_title: "Assistant Professor (Computer Science)",
+      job_description: "Conduct research, publish peer-reviewed papers, teach graduate courses, and supervise students in AI/ML.",
+      required_experience: "5+ years", skills: "Machine Learning, Deep Learning, Research Methodology, Academic Writing, Teaching", question_type: "Advanced" },
+    { label: "Special Education Teacher — Scenario", job_title: "Special Education Teacher",
+      job_description: "Support students with learning disabilities using individualized education plans (IEPs).",
+      required_experience: "2-3 years", skills: "Special Education, IEP Development, Patience, Communication, Classroom Management", question_type: "Scenario" },
+    { label: "Kindergarten Teacher — Basic", job_title: "Kindergarten Teacher",
+      job_description: "Introduce young children to foundational skills through play-based learning.",
+      required_experience: "0-2 years", skills: "Early Childhood Education, Play-Based Learning, Patience, Creativity, Communication", question_type: "Basic" },
+    /* --- NON-TECH --- */
+    { label: "Digital Marketing Manager — Intermediate", job_title: "Digital Marketing Manager",
+      job_description: "Plan and execute digital campaigns across Google Ads, Meta Ads, and email marketing.",
+      required_experience: "3-5 years", skills: "Google Ads, Meta Ads, SEO, Content Marketing, Google Analytics, Email Marketing", question_type: "Intermediate" },
+    { label: "Sales Executive — Scenario", job_title: "Sales Executive",
+      job_description: "Generate leads, pitch products, and close deals with enterprise clients.",
+      required_experience: "2-4 years", skills: "Sales, Negotiation, CRM, Communication, Lead Generation, Relationship Building", question_type: "Scenario" },
+    { label: "HR Manager — Behavioral", job_title: "HR Manager",
+      job_description: "Manage recruitment, employee relations, and HR policies for a mid-sized company.",
+      required_experience: "4-6 years", skills: "Recruitment, Employee Relations, HR Policies, Communication, Conflict Resolution", question_type: "Behavioral" }
+  ];
+
+  var qgSampleSelect = $("qgSample");
+  QUESTION_SAMPLES.forEach(function (s, i) {
+    var o = document.createElement("option");
+    o.value = i; o.textContent = s.label;
+    qgSampleSelect.appendChild(o);
+  });
+  qgSampleSelect.addEventListener("change", function () {
+    var i = qgSampleSelect.value;
+    if (i === "") return;
+    var s = QUESTION_SAMPLES[i];
+    $("qgJobTitle").value = s.job_title;
+    $("qgDescription").value = s.job_description;
+    $("qgExperience").value = s.required_experience;
+    $("qgSkills").value = s.skills;
+    $("qgType").value = s.question_type;
+    $("qgResult").className = "result";
+  });
+
+  $("qgClear").addEventListener("click", function (e) {
+    e.preventDefault();
+    qgSampleSelect.value = "";
+    $("qgJobTitle").value = "";
+    $("qgDescription").value = "";
+    $("qgExperience").value = "";
+    $("qgSkills").value = "";
+    $("qgType").value = "Scenario";
+    $("qgResult").className = "result";
+  });
+
+  $("qgRun").addEventListener("click", async function (e) {
+    e.preventDefault(); e.stopPropagation();
+    var body = {
+      job_title: $("qgJobTitle").value.trim(),
+      job_description: $("qgDescription").value.trim(),
+      required_experience: $("qgExperience").value.trim(),
+      skills: $("qgSkills").value.trim(),
+      question_type: $("qgType").value
+    };
+    if (!body.job_title || !body.job_description || !body.required_experience || !body.skills) {
+      showResult("qgResult", { isError: true, html: "<div>Please fill all required fields.</div>" });
+      return;
+    }
+    disableBtn("qgRun", true);
+    showLoading("qgLoading", true);
+    $("qgResult").className = "result";
+    try {
+      var res = await apiCall("/api/ai/generate-question/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok || !res.data || !res.data.success) {
+        showResult("qgResult", {
+          isError: true,
+          html: "<div>" + esc((res.data && res.data.message) || ("HTTP " + res.status)) + "</div>",
+          json: res.data
+        });
+      } else {
+        showResult("qgResult", {
+          html: '<div class="question-big">' + esc(res.data.data.question) + "</div>",
+          json: res.data
+        });
+      }
+    } catch (err) {
+      showResult("qgResult", { isError: true, html: "<div>Network error: " + esc(err.message) + "</div>" });
+    } finally {
+      disableBtn("qgRun", false);
+      showLoading("qgLoading", false);
+    }
+  });
+
+  /* ============================================================
+     ANSWER SCORER SAMPLES (36 total)
+     ============================================================ */
+  var SCORE_SAMPLES = [
+    /* --- AUTH / SECURITY --- */
+    { label: "Full-stack auth — Detailed",
+      question: "Explain how you would implement authentication and authorization in a full-stack mobile application using JWT tokens.",
+      answer: "I'd sign the user in through the system browser using OpenID Connect and authorization code flow with PKCE. The app would keep the short-lived JWT access token in memory and the rotating refresh token in platform-protected storage. On every request, the API would verify the signature, allowed algorithm, issuer, audience, and expiry, then check the user's permission for the specific operation and record. Logout would revoke the refresh session and clear local credentials." },
+    { label: "Full-stack auth — Medium",
+      question: "Explain how you would implement authentication and authorization in a full-stack mobile application using JWT tokens.",
+      answer: "I'd use an identity provider for sign-in and have the mobile HTTP client attach its access token to API calls over HTTPS. If the token expires, one refresh operation would serve all waiting requests. A failed refresh would return the user to sign-in. The API would independently validate the token and enforce the required scope and resource ownership." },
+    { label: "Full-stack auth — Short",
+      question: "Explain how you would implement authentication and authorization in a full-stack mobile application using JWT tokens.",
+      answer: "After sign-in, the app would send a signed access token with each protected request. The server would verify the token to identify the user and check whether that user is allowed to perform the requested action." },
+
+    /* --- CLOUD / INFRA --- */
+    { label: "AWS EKS — Detailed",
+      question: "What is AWS EKS and how does it provide managed Kubernetes services on AWS?",
+      answer: "Amazon Elastic Kubernetes Service runs the Kubernetes control plane for a cluster. AWS operates the API servers and etcd across Availability Zones, monitors their health, and replaces unhealthy control-plane instances. Teams deploy through the Kubernetes API and choose compute such as EC2 managed node groups or eligible Fargate pods. They still own application configuration, access policies, and workload availability." },
+    { label: "AWS EKS — Medium",
+      question: "What is AWS EKS and how does it provide managed Kubernetes services on AWS?",
+      answer: "EKS gives each cluster a managed Kubernetes API endpoint. AWS handles control-plane redundancy and recovery. On the worker side, managed node groups help operate EC2 capacity, while Fargate can supply compute per eligible pod. The compute choice determines how much host administration the team retains." },
+    { label: "AWS EKS — Short",
+      question: "What is AWS EKS and how does it provide managed Kubernetes services on AWS?",
+      answer: "Amazon EKS is AWS's managed Kubernetes service. It provides a cluster control plane through which teams can deploy, scale, and update containerized applications using standard Kubernetes tools." },
+
+    /* --- DATA --- */
+    { label: "Data quality issue — Detailed",
+      question: "Describe a time you identified and resolved a data quality issue that was impacting ML model performance.",
+      answer: "Hypothetical example: A delivery-time model suddenly underpredicted overnight trips. I compared errors by depot and ingestion date, then traced affected records back to scanner events. One depot had switched from UTC to local time without changing the field name. I corrected the conversion, rebuilt the features, and replayed the same held-out weeks. Overnight error returned to its earlier range, and a timestamp contract test caught the same issue in a later feed." },
+    { label: "Data quality issue — Medium",
+      question: "Describe a time you identified and resolved a data quality issue that was impacting ML model performance.",
+      answer: "Hypothetical example: A demand forecast consistently missed sales for one region. Comparing source receipts with training rows showed that a new export represented cases as individual units. I normalized quantities using the product's pack size and reran the regional backtest. The systematic overforecast disappeared." },
+    { label: "Data quality issue — Short",
+      question: "Describe a time you identified and resolved a data quality issue that was impacting ML model performance.",
+      answer: "Hypothetical example: I found that missing income values were being recorded as zero. I preserved missing values explicitly, retrained the model, and saw lower validation error among records with missing income." },
+
+    /* --- CREATIVE / TECH BALANCE --- */
+    { label: "Creative vs technical — Detailed",
+      question: "Tell me about a time you had to balance creative ambition with technical constraints. How did you work with designers to find a solution that was both innovative and feasible?",
+      answer: "Hypothetical example: A designer pitched an interactive 3D glove for a mobile campaign page. Our prototype took too long to become usable on a budget phone. We watched shoppers use it and saw that they mostly rotated between the palm, cuff, and knuckles. Together we built a swipeable sequence from the approved product photography, loaded the first view immediately, and fetched the rest on demand. Shoppers could inspect all three details, and the page met our mobile loading budget." },
+    { label: "Creative vs technical — Medium",
+      question: "Tell me about a time you had to balance creative ambition with technical constraints. How did you work with designers to find a solution that was both innovative and feasible?",
+      answer: "Hypothetical example: The design called for a cinematic video behind a sale headline, but the mobile page had a strict download budget. I asked the art director which frame communicated the campaign on its own. We made that frame the initial hero and loaded a short loop only when device and motion preferences allowed. The designer approved both states after we tested them on a slow connection." },
+    { label: "Creative vs technical — Short",
+      question: "Tell me about a time you had to balance creative ambition with technical constraints. How did you work with designers to find a solution that was both innovative and feasible?",
+      answer: "Hypothetical example: When a scroll animation stuttered on older phones, I reviewed it frame by frame with the designer. We preserved the opening and closing poses and simplified the transition. The designer signed off after trying it on the affected phone." },
+
+    /* --- DEADLINE --- */
+    { label: "Website deadline — Detailed",
+      question: "Tell me about a time you had to build a website under a tight deadline. How did you manage your time and ensure quality?",
+      answer: "Hypothetical example: We had four days to launch a sports campaign page before paid ads went live. I worked backward from ad approval, froze the offer and product links on day one, and built the page with existing storefront components while design finished the imagery. I reserved the final half-day for mobile checkout, discount, analytics, and accessibility checks. A test purchase caught a discount applying to the wrong variant. We corrected it before traffic started." },
+    { label: "Website deadline — Medium",
+      question: "Tell me about a time you had to build a website under a tight deadline. How did you manage your time and ensure quality?",
+      answer: "Hypothetical example: An event registration site was due in a week. I built a working registration path first, from landing page through confirmation email, so the organizer could test it while I completed the schedule and speaker pages. We rehearsed duplicate registrations and email failures before launch. Registration opened on time, and staff had a tested way to resend confirmations." },
+    { label: "Website deadline — Short",
+      question: "Tell me about a time you had to build a website under a tight deadline. How did you manage your time and ensure quality?",
+      answer: "Hypothetical example: I prioritized the homepage, product details, and contact form for a three-day launch. I used existing components, reviewed progress with the client daily, and tested the form on desktop and mobile before publishing." },
+
+    /* --- LLM --- */
+    { label: "LLM optimization — Detailed",
+      question: "What are the key techniques for optimizing LLMs for inference performance, including quantization, pruning, distillation, and speculative decoding?",
+      answer: "Quantization lowers numeric precision to reduce memory use and, with suitable kernels, computation time. Pruning removes weights or structures that contribute little. Distillation trains a smaller student to reproduce a teacher's behavior. Speculative decoding lets a cheap draft model propose tokens that the target verifies together. I'd benchmark time to first token, time per output token, throughput, memory, and task quality on representative prompts and concurrency levels." },
+    { label: "LLM optimization — Medium",
+      question: "What are the key techniques for optimizing LLMs for inference performance, including quantization, pruning, distillation, and speculative decoding?",
+      answer: "I'd choose the technique after profiling. For memory-bound decoding, I'd try weight quantization. If dense matrix operations dominate, I'd evaluate structured pruning or a distilled smaller model. If users need the original target distribution and the response is long enough to amortize verification, I'd test exact speculative decoding. Its benefit depends on draft cost and how often the target accepts the proposals." },
+    { label: "LLM optimization — Short",
+      question: "What are the key techniques for optimizing LLMs for inference performance, including quantization, pruning, distillation, and speculative decoding?",
+      answer: "Use fewer bits per value, remove unnecessary model structure, train a smaller model from a larger one, or have a small model suggest several tokens for a larger model to verify. Measure speed and answer quality on the intended hardware." },
+
+    /* --- NODE.JS --- */
+    { label: "Node.js memory leak — Detailed",
+      question: "Describe a time you had to debug a memory leak in a Node.js application. How did you identify and fix it, and what tools did you use?",
+      answer: "Hypothetical example: A WebSocket worker's heap grew after clients disconnected. I replayed repeated connect-disconnect cycles in staging and compared V8 heap snapshots in Chrome DevTools. A shared EventEmitter still held one listener per closed socket, and each listener retained the session object. I removed it in the close handler and tested both normal and abrupt disconnects. Listener counts returned to baseline, and retained heap plateaued during the same soak test." },
+    { label: "Node.js memory leak — Medium",
+      question: "Describe a time you had to debug a memory leak in a Node.js application. How did you identify and fix it, and what tools did you use?",
+      answer: "Hypothetical example: A service restarted regularly even though traffic was steady. I graphed process.memoryUsage().heapUsed and took heap snapshots on a disposable replica. The dominator tree pointed to a module-level Map keyed by request ID. Entries were removed only on success. I moved cleanup into a finally block and repeated a failure-heavy load test." },
+    { label: "Node.js memory leak — Short",
+      question: "Describe a time you had to debug a memory leak in a Node.js application. How did you identify and fix it, and what tools did you use?",
+      answer: "Hypothetical example: I used Chrome DevTools heap snapshots to find completed requests accumulating in a debug-history array. I replaced it with a bounded history containing only request IDs and timings. Repeated requests then produced a stable retained-object count." },
+
+    /* ============ NEW: TEACHING (5) ============ */
+    { label: "🆕 Classroom management — Detailed",
+      question: "How would you handle a disruptive student in your classroom while keeping the rest of the class engaged?",
+      answer: "I'd start by identifying the underlying cause — often boredom, frustration, or seeking attention. I'd use a calm, private conversation rather than public reprimand to preserve the student's dignity. Meanwhile, I'd keep the rest of the class engaged with a quick pair-work activity or a thought-provoking question. For persistent issues, I'd document patterns, involve the school counselor if needed, and communicate consistently with parents. I'd also review my lesson design to ensure the student has an entry point that connects to their interests." },
+    { label: "🆕 Student motivation — Medium",
+      question: "A student in your class has stopped participating and seems disengaged. How would you approach this situation?",
+      answer: "I'd first try to understand why — is it personal, academic difficulty, or lack of relevance? I'd schedule a one-on-one conversation to listen without judgment. Then I'd try to connect the subject to their interests and give them a small, achievable responsibility in class to rebuild confidence. I'd also involve parents if the disengagement persists." },
+    { label: "🆕 Parent communication — Short",
+      question: "How do you communicate with parents about their child's progress?",
+      answer: "I share regular updates through progress reports and emails, focusing on both strengths and areas for improvement. I welcome parent-teacher meetings and respond promptly to concerns." },
+    { label: "🆕 Differentiated instruction — Detailed",
+      question: "How do you differentiate instruction to meet the needs of students with varying ability levels in the same classroom?",
+      answer: "I use a mix of tiered activities, flexible grouping, and varied assessment formats. For a lesson on fractions, for example, I'd prepare three levels of practice problems — one for students needing remediation, one on grade level, and one with extension challenges. I use stations or small-group rotations so I can provide direct support where it's needed most. Pre-assessments guide my grouping, and I reassess frequently so students can move fluidly between levels as they grow." },
+    { label: "🆕 Lesson planning — Medium",
+      question: "Walk me through how you plan a lesson for a topic your students have never seen before.",
+      answer: "I start by defining clear learning objectives and what success looks like. Then I design an engaging hook to activate prior knowledge, followed by direct instruction with plenty of examples. I plan guided practice with scaffolding, then independent practice with formative checks. I always reserve the last few minutes for a quick exit ticket to see who's ready to move on and who needs more support." },
+
+    /* ============ NEW: TECH (5) ============ */
+    { label: "🆕 React hooks — Detailed",
+      question: "Explain the difference between useState, useEffect, and useMemo in React. When would you use each?",
+      answer: "useState manages component-local state and triggers re-renders when updated. useEffect handles side effects like data fetching, subscriptions, or DOM manipulation after render, with a dependency array controlling when it runs. useMemo memoizes an expensive computed value so it doesn't recompute on every render unless its dependencies change. Use useState for interactive state, useEffect for syncing with external systems, and useMemo only when profiling shows a real performance bottleneck." },
+    { label: "🆕 Node.js Express — Medium",
+      question: "How does middleware work in Express.js, and how would you structure authentication middleware?",
+      answer: "Express middleware functions run sequentially in the order they're registered, each receiving req, res, and next. Calling next() passes control to the next middleware; calling res.send() ends the chain. For authentication, I'd write a middleware that reads the JWT from the Authorization header, verifies it, and attaches the decoded user to req.user. If verification fails, it returns 401; if it succeeds, it calls next(). I'd apply it selectively to protected routes rather than globally." },
+    { label: "🆕 SQL query optimization — Detailed",
+      question: "A query on a large PostgreSQL table is running slowly. How would you diagnose and optimize it?",
+      answer: "I'd first run EXPLAIN ANALYZE to see the actual execution plan — which indexes are being used, where full table scans occur, and where time is being spent. Common fixes: adding indexes on columns used in WHERE, JOIN, and ORDER BY; rewriting subqueries as joins; limiting selected columns instead of SELECT *; and considering partitioning for very large tables. I'd also check for missing indexes on foreign keys and consider using a materialized view if the query aggregates expensive data repeatedly." },
+    { label: "🆕 Docker basics — Medium",
+      question: "What's the difference between a Docker image and a container, and how would you containerize a Node.js app?",
+      answer: "A Docker image is a read-only template with the application code, dependencies, and runtime; a container is a running instance of that image. To containerize a Node.js app, I'd write a Dockerfile starting from a slim node base image, copy package.json and run npm ci for deterministic installs, copy the app source, expose the port, and set the startup command. Multi-stage builds can further reduce the final image size by separating build-time dependencies from the runtime layer." },
+    { label: "🆕 Git branching — Short",
+      question: "What is a typical Git branching strategy you follow for team projects?",
+      answer: "I use feature branches off main, with pull requests for code review. Main stays deployable, and releases are tagged from it." },
+
+    /* ============ NEW: BEHAVIORAL (5) ============ */
+    { label: "🆕 Teamwork conflict — Detailed",
+      question: "Tell me about a time you had a disagreement with a teammate. How did you handle it?",
+      answer: "Hypothetical example: A teammate and I disagreed on whether to use REST or GraphQL for a new API. I scheduled a 30-minute call to hear their reasoning fully, then proposed a quick spike where we'd build a small endpoint in each. The spike showed GraphQL added complexity we didn't need for our two-endpoint use case, but it also revealed one place where it would help. We compromised: REST for most endpoints, GraphQL for the dashboard. The relationship stayed strong because we let evidence decide instead of opinion." },
+    { label: "🆕 Handling failure — Medium",
+      question: "Tell me about a time something you worked on failed. What did you learn?",
+      answer: "Hypothetical example: A feature I shipped caused a brief outage because I hadn't handled a null case in a critical endpoint. I rolled back immediately, wrote a postmortem, and added the missing test. The lesson stuck: I now write tests for edge cases first and rely on staged rollouts for risky changes." },
+    { label: "🆕 Time management — Short",
+      question: "How do you prioritize tasks when you have multiple deadlines at once?",
+      answer: "I list everything, mark impact and urgency, and tackle the highest-impact items first. If two deadlines truly collide, I communicate early with stakeholders to renegotiate scope rather than silently slipping." },
+    { label: "🆕 Learning new tech — Medium",
+      question: "Tell me about a time you had to learn a new technology quickly. How did you approach it?",
+      answer: "Hypothetical example: I was asked to build a feature in a framework I'd never used. I spent the first day reading the official docs and building a tiny throwaway prototype. Once I understood the mental model, I broke the feature into small tasks and shipped incrementally, asking for code review from someone experienced with the framework." },
+    { label: "🆕 Handling pressure — Detailed",
+      question: "Describe a situation where you had to deliver under significant pressure. How did you handle it?",
+      answer: "Hypothetical example: Two weeks before a major client demo, a senior engineer left and I inherited their module. I triaged what was essential for the demo vs. nice-to-have, wrote tests for critical paths, and held daily check-ins with the PM. On demo day the feature worked smoothly. Key lesson: cut scope ruthlessly, protect the critical path, and communicate every day so no one is surprised." }
+  ];
+
+  var scSampleGrid = $("scSampleGrid");
+  var scSelectedInfo = $("scSelectedInfo");
+
+  SCORE_SAMPLES.forEach(function (s, i) {
+    var card = document.createElement("div");
+    card.className = "sample-card";
+    card.dataset.index = i;
+    card.innerHTML =
+      '<div class="sc-label">' + esc(s.label) + '</div>' +
+      '<div class="sc-preview">' + esc(s.question) + '</div>';
+    card.addEventListener("click", function (e) {
+      e.preventDefault(); e.stopPropagation();
+      document.querySelectorAll(".sample-card").forEach(function (c) { c.classList.remove("selected"); });
+      card.classList.add("selected");
+      $("scQuestion").value = s.question;
+      $("scAnswer").value = s.answer;
+      $("scResult").className = "result";
+      scSelectedInfo.className = "selected-info show";
+      scSelectedInfo.innerHTML = '📌 Loaded: <strong>' + esc(s.label) + '</strong>';
+    });
+    scSampleGrid.appendChild(card);
+  });
+
+  $("scClear").addEventListener("click", function (e) {
+    e.preventDefault();
+    document.querySelectorAll(".sample-card").forEach(function (c) { c.classList.remove("selected"); });
+    $("scQuestion").value = "";
+    $("scAnswer").value = "";
+    $("scResult").className = "result";
+    scSelectedInfo.className = "selected-info";
+    scSelectedInfo.innerHTML = "";
+  });
+
+  $("scRun").addEventListener("click", async function (e) {
+    e.preventDefault(); e.stopPropagation();
+    var q = $("scQuestion").value.trim();
+    var a = $("scAnswer").value.trim();
+    if (!q || !a) {
+      showResult("scResult", { isError: true, html: "<div>Please enter both question and answer.</div>" });
+      return;
+    }
+    disableBtn("scRun", true);
+    showLoading("scLoading", true);
+    $("scResult").className = "result";
+    try {
+      var res = await apiCall("/api/ai/score-answer/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: q, answer: a })
+      });
+      if (!res.ok || !res.data || !res.data.success) {
+        showResult("scResult", {
+          isError: true,
+          html: "<div>" + esc((res.data && (res.data.error || res.data.message)) || ("HTTP " + res.status)) + "</div>",
+          json: res.data
+        });
+      } else {
+        showResult("scResult", {
+          html: '<div class="score-big">' + esc(res.data.data.score) + '<span class="score-max">/5</span></div>' +
+                '<div class="meta-line">Raw output: <strong>' + esc(res.data.data.raw_output) + "</strong></div>",
+          json: res.data
+        });
+      }
+    } catch (err) {
+      showResult("scResult", { isError: true, html: "<div>Network error: " + esc(err.message) + "</div>" });
+    } finally {
+      disableBtn("scRun", false);
+      showLoading("scLoading", false);
+    }
+  });
+
+  /* === CV PARSER === */
+  $("cvClear").addEventListener("click", function (e) {
+    e.preventDefault();
+    $("cvFile").value = "";
+    $("cvResult").className = "result";
+  });
+
+  $("cvRun").addEventListener("click", async function (e) {
+    e.preventDefault(); e.stopPropagation();
+    var fi = $("cvFile");
+    if (!fi.files.length) {
+      showResult("cvResult", { isError: true, html: "<div>Please select a file.</div>" });
+      return;
+    }
+    disableBtn("cvRun", true);
+    showLoading("cvLoading", true);
+    $("cvResult").className = "result";
+    try {
+      var form = new FormData();
+      form.append("file", fi.files[0]);
+      var res = await apiCall("/api/ai/parse-cv/", { method: "POST", body: form });
+      if (!res.ok || !res.data || !res.data.success) {
+        showResult("cvResult", {
+          isError: true,
+          html: "<div>" + esc((res.data && res.data.message) || ("HTTP " + res.status)) + "</div>",
+          json: res.data
+        });
+      } else {
+        var p = res.data.data;
+        var pi = p.personal_information || {};
+        var sk = (p.skills && p.skills.all_skills) || [];
+        var md = p.metadata || {};
+        showResult("cvResult", {
+          html: '<div style="font-size:1.05rem;font-weight:700;margin-bottom:0.5rem;">' + esc(pi.full_name || "(no name)") + "</div>" +
+                '<div class="meta-line">📧 Email: <strong>' + esc((pi.emails || []).join(", ") || "(none)") + "</strong></div>" +
+                '<div class="meta-line">📱 Phone: <strong>' + esc((pi.phones || []).join(", ") || "(none)") + "</strong></div>" +
+                '<div class="meta-line">🛠️ Skills: <strong>' + esc(sk.join(", ") || "(none)") + "</strong></div>" +
+                '<div class="meta-line">💼 Experience: <strong>' + (p.experience ? p.experience.length : 0) + " entries</strong></div>" +
+                '<div class="meta-line">🎓 Education: <strong>' + (p.education ? p.education.length : 0) + " entries</strong></div>" +
+                '<div class="meta-line">🔧 Method: <strong>' + esc((md.methods_used || []).join(", ")) + "</strong></div>",
+          json: res.data
+        });
+      }
+    } catch (err) {
+      showResult("cvResult", { isError: true, html: "<div>Network error: " + esc(err.message) + "</div>" });
+    } finally {
+      disableBtn("cvRun", false);
+      showLoading("cvLoading", false);
+    }
+  });
+
+  $("cvIdRun").addEventListener("click", async function (e) {
+    e.preventDefault(); e.stopPropagation();
+    var id = $("cvResumeId").value.trim();
+    if (!id) {
+      showResult("cvIdResult", { isError: true, html: "<div>Enter a resume ID.</div>" });
+      return;
+    }
+    disableBtn("cvIdRun", true);
+    showLoading("cvIdLoading", true);
+    $("cvIdResult").className = "result";
+    try {
+      var res = await apiCall("/api/ai/parse-cv/" + encodeURIComponent(id) + "/", { method: "POST" });
+      if (!res.ok || !res.data || !res.data.success) {
+        showResult("cvIdResult", {
+          isError: true,
+          html: "<div>" + esc((res.data && res.data.message) || ("HTTP " + res.status)) + "</div>",
+          json: res.data
+        });
+      } else {
+        showResult("cvIdResult", { json: res.data });
+      }
+    } catch (err) {
+      showResult("cvIdResult", { isError: true, html: "<div>Network error: " + esc(err.message) + "</div>" });
+    } finally {
+      disableBtn("cvIdRun", false);
+      showLoading("cvIdLoading", false);
+    }
+  });
+
+})();
+</script>
+</body>
+</html>

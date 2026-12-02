@@ -117,3 +117,39 @@ def parse_cv_by_resume_id_view(request, resume_id):
         return error_response(f"Parsing error: {str(e)}", status=500)
 
     return success_response(result, message="CV parsed successfully")
+
+
+# Answer scoring API endpoint
+
+import json
+from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_http_methods
+
+from apps.ai_services.services.answer_scorer import score_answer
+
+
+@csrf_exempt
+@require_http_methods(["POST"])
+def score_answer_view(request):
+    try:
+        data = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse({"error": "Invalid JSON"}, status=400)
+
+    question = data.get("question")
+    answer = data.get("answer")
+
+    if not question or not answer:
+        return JsonResponse({"error": "question and answer required"}, status=400)
+
+    try:
+        result = score_answer(question, answer)
+    except Exception as e:
+        return JsonResponse({"error": str(e)}, status=500)
+
+    return JsonResponse({
+        "success": True,
+        "message": "Answer scored",
+        "data": result
+    })

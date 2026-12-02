@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Answer Scoring Tester</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            width: 100%;
+            max-width: 800px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            text-align: center;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            color: #777;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            color: #555;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 14px;
+            background: white;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 14px;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        #question {
+            min-height: 80px;
+        }
+
+        #answer {
+            min-height: 150px;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result {
+            margin-top: 25px;
+            padding: 20px;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .result.success {
+            background: #e8f5e9;
+            border-left: 4px solid #4caf50;
+        }
+
+        .result.error {
+            background: #ffebee;
+            border-left: 4px solid #f44336;
+        }
+
+        .result-title {
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: #333;
+        }
+
+        .score-display {
+            font-size: 48px;
+            font-weight: 700;
+            color: #667eea;
+            text-align: center;
+            margin: 15px 0;
+        }
+
+        .score-max {
+            font-size: 24px;
+            color: #999;
+        }
+
+        .raw-output {
+            margin-top: 15px;
+            padding: 10px;
+            background: white;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            color: #555;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 20px;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #667eea;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 Answer Scoring Tester</h1>
+        <p class="subtitle">Select a sample or enter your own question and answer</p>
+
+        <div class="form-group">
+            <label for="sampleSelect">Sample (optional)</label>
+            <select id="sampleSelect" onchange="loadSample()">
+                <option value="">-- Select a sample --</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="question">Question</label>
+            <textarea id="question" placeholder="Enter the interview question..."></textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="answer">Answer</label>
+            <textarea id="answer" placeholder="Enter the candidate's answer..."></textarea>
+        </div>
+
+        <button id="submitBtn" onclick="submitAnswer()">Get Score</button>
+
+        <div class="loading" id="loading">
+            <span class="spinner"></span>
+            Scoring answer...
+        </div>
+
+        <div class="result" id="result">
+            <div class="result-title">Prediction Result</div>
+            <div class="score-display" id="scoreDisplay"></div>
+            <div class="raw-output" id="rawOutput"></div>
+        </div>
+    </div>
+
+    <script>
+        const samples = [
+            {
+                label: "1. Full-stack auth — Detailed (5)",
+                question: "Explain how you would implement authentication and authorization in a full-stack mobile application using JWT tokens.",
+                answer: "I'd sign the user in through the system browser using OpenID Connect and authorization code flow with PKCE. The app would keep the short-lived JWT access token in memory and the rotating refresh token in platform-protected storage. On every request, the API would verify the signature, allowed algorithm, issuer, audience, and expiry, then check the user's permission for the specific operation and record. Logout would revoke the refresh session and clear local credentials."
+            },
+            {
+                label: "2. Full-stack auth — Medium (4)",
+                question: "Explain how you would implement authentication and authorization in a full-stack mobile application using JWT tokens.",
+                answer: "I'd use an identity provider for sign-in and have the mobile HTTP client attach its access token to API calls over HTTPS. If the token expires, one refresh operation would serve all waiting requests. A failed refresh would return the user to sign-in. The API would independently validate the token and enforce the required scope and resource ownership."
+            },
+            {
+                label: "3. Full-stack auth — Short (2)",
+                question: "Explain how you would implement authentication and authorization in a full-stack mobile application using JWT tokens.",
+                answer: "After sign-in, the app would send a signed access token with each protected request. The server would verify the token to identify the user and check whether that user is allowed to perform the requested action."
+            },
+            {
+                label: "4. AWS EKS — Detailed (5)",
+                question: "What is AWS EKS and how does it provide managed Kubernetes services on AWS?",
+                answer: "Amazon Elastic Kubernetes Service runs the Kubernetes control plane for a cluster. AWS operates the API servers and etcd across Availability Zones, monitors their health, and replaces unhealthy control-plane instances. Teams deploy through the Kubernetes API and choose compute such as EC2 managed node groups or eligible Fargate pods. They still own application configuration, access policies, and workload availability."
+            },
+            {
+                label: "5. AWS EKS — Medium (4)",
+                question: "What is AWS EKS and how does it provide managed Kubernetes services on AWS?",
+                answer: "EKS gives each cluster a managed Kubernetes API endpoint. AWS handles control-plane redundancy and recovery. On the worker side, managed node groups help operate EC2 capacity, while Fargate can supply compute per eligible pod. The compute choice determines how much host administration the team retains."
+            },
+            {
+                label: "6. AWS EKS — Short (3)",
+                question: "What is AWS EKS and how does it provide managed Kubernetes services on AWS?",
+                answer: "Amazon EKS is AWS's managed Kubernetes service. It provides a cluster control plane through which teams can deploy, scale, and update containerized applications using standard Kubernetes tools."
+            },
+            {
+                label: "7. Data quality issue — Detailed (5)",
+                question: "Describe a time you identified and resolved a data quality issue that was impacting ML model performance.",
+                answer: "Hypothetical example: A delivery-time model suddenly underpredicted overnight trips. I compared errors by depot and ingestion date, then traced affected records back to scanner events. One depot had switched from UTC to local time without changing the field name. I corrected the conversion, rebuilt the features, and replayed the same held-out weeks. Overnight error returned to its earlier range, and a timestamp contract test caught the same issue in a later feed."
+            },
+            {
+                label: "8. Data quality issue — Medium (4)",
+                question: "Describe a time you identified and resolved a data quality issue that was impacting ML model performance.",
+                answer: "Hypothetical example: A demand forecast consistently missed sales for one region. Comparing source receipts with training rows showed that a new export represented cases as individual units. I normalized quantities using the product's pack size and reran the regional backtest. The systematic overforecast disappeared."
+            },
+            {
+                label: "9. Data quality issue — Short (3)",
+                question: "Describe a time you identified and resolved a data quality issue that was impacting ML model performance.",
+                answer: "Hypothetical example: I found that missing income values were being recorded as zero. I preserved missing values explicitly, retrained the model, and saw lower validation error among records with missing income."
+            },
+            {
+                label: "10. Creative vs technical — Detailed (5)",
+                question: "Tell me about a time you had to balance creative ambition with technical constraints. How did you work with designers to find a solution that was both innovative and feasible?",
+                answer: "Hypothetical example: A designer pitched an interactive 3D glove for a mobile campaign page. Our prototype took too long to become usable on a budget phone. We watched shoppers use it and saw that they mostly rotated between the palm, cuff, and knuckles. Together we built a swipeable sequence from the approved product photography, loaded the first view immediately, and fetched the rest on demand. Shoppers could inspect all three details, and the page met our mobile loading budget."
+            },
+            {
+                label: "11. Creative vs technical — Medium (4)",
+                question: "Tell me about a time you had to balance creative ambition with technical constraints. How did you work with designers to find a solution that was both innovative and feasible?",
+                answer: "Hypothetical example: The design called for a cinematic video behind a sale headline, but the mobile page had a strict download budget. I asked the art director which frame communicated the campaign on its own. We made that frame the initial hero and loaded a short loop only when device and motion preferences allowed. The designer approved both states after we tested them on a slow connection."
+            },
+            {
+                label: "12. Creative vs technical — Short (3)",
+                question: "Tell me about a time you had to balance creative ambition with technical constraints. How did you work with designers to find a solution that was both innovative and feasible?",
+                answer: "Hypothetical example: When a scroll animation stuttered on older phones, I reviewed it frame by frame with the designer. We preserved the opening and closing poses and simplified the transition. The designer signed off after trying it on the affected phone."
+            },
+            {
+                label: "13. Website deadline — Detailed (5)",
+                question: "Tell me about a time you had to build a website under a tight deadline. How did you manage your time and ensure quality?",
+                answer: "Hypothetical example: We had four days to launch a sports campaign page before paid ads went live. I worked backward from ad approval, froze the offer and product links on day one, and built the page with existing storefront components while design finished the imagery. I reserved the final half-day for mobile checkout, discount, analytics, and accessibility checks. A test purchase caught a discount applying to the wrong variant. We corrected it before traffic started."
+            },
+            {
+                label: "14. Website deadline — Medium (4)",
+                question: "Tell me about a time you had to build a website under a tight deadline. How did you manage your time and ensure quality?",
+                answer: "Hypothetical example: An event registration site was due in a week. I built a working registration path first, from landing page through confirmation email, so the organizer could test it while I completed the schedule and speaker pages. We rehearsed duplicate registrations and email failures before launch. Registration opened on time, and staff had a tested way to resend confirmations."
+            },
+            {
+                label: "15. Website deadline — Short (3)",
+                question: "Tell me about a time you had to build a website under a tight deadline. How did you manage your time and ensure quality?",
+                answer: "Hypothetical example: I prioritized the homepage, product details, and contact form for a three-day launch. I used existing components, reviewed progress with the client daily, and tested the form on desktop and mobile before publishing."
+            },
+            {
+                label: "16. LLM optimization — Detailed (5)",
+                question: "What are the key techniques for optimizing LLMs for inference performance, including quantization, pruning, distillation, and speculative decoding?",
+                answer: "Quantization lowers numeric precision to reduce memory use and, with suitable kernels, computation time. Pruning removes weights or structures that contribute little. Distillation trains a smaller student to reproduce a teacher's behavior. Speculative decoding lets a cheap draft model propose tokens that the target verifies together. I'd benchmark time to first token, time per output token, throughput, memory, and task quality on representative prompts and concurrency levels."
+            },
+            {
+                label: "17. LLM optimization — Medium (4)",
+                question: "What are the key techniques for optimizing LLMs for inference performance, including quantization, pruning, distillation, and speculative decoding?",
+                answer: "I'd choose the technique after profiling. For memory-bound decoding, I'd try weight quantization. If dense matrix operations dominate, I'd evaluate structured pruning or a distilled smaller model. If users need the original target distribution and the response is long enough to amortize verification, I'd test exact speculative decoding. Its benefit depends on draft cost and how often the target accepts the proposals."
+            },
+            {
+                label: "18. LLM optimization — Short (3)",
+                question: "What are the key techniques for optimizing LLMs for inference performance, including quantization, pruning, distillation, and speculative decoding?",
+                answer: "Use fewer bits per value, remove unnecessary model structure, train a smaller model from a larger one, or have a small model suggest several tokens for a larger model to verify. Measure speed and answer quality on the intended hardware."
+            },
+            {
+                label: "19. Node.js memory leak — Detailed (5)",
+                question: "Describe a time you had to debug a memory leak in a Node.js application. How did you identify and fix it, and what tools did you use?",
+                answer: "Hypothetical example: A WebSocket worker's heap grew after clients disconnected. I replayed repeated connect-disconnect cycles in staging and compared V8 heap snapshots in Chrome DevTools. A shared EventEmitter still held one listener per closed socket, and each listener retained the session object. I removed it in the close handler and tested both normal and abrupt disconnects. Listener counts returned to baseline, and retained heap plateaued during the same soak test."
+            },
+            {
+                label: "20. Node.js memory leak — Medium (4)",
+                question: "Describe a time you had to debug a memory leak in a Node.js application. How did you identify and fix it, and what tools did you use?",
+                answer: "Hypothetical example: A service restarted regularly even though traffic was steady. I graphed process.memoryUsage().heapUsed and took heap snapshots on a disposable replica. The dominator tree pointed to a module-level Map keyed by request ID. Entries were removed only on success. I moved cleanup into a finally block and repeated a failure-heavy load test."
+            },
+            {
+                label: "21. Node.js memory leak — Short (3)",
+                question: "Describe a time you had to debug a memory leak in a Node.js application. How did you identify and fix it, and what tools did you use?",
+                answer: "Hypothetical example: I used Chrome DevTools heap snapshots to find completed requests accumulating in a debug-history array. I replaced it with a bounded history containing only request IDs and timings. Repeated requests then produced a stable retained-object count."
+            }
+        ];
+
+        function populateSamples() {
+            const select = document.getElementById('sampleSelect');
+            for (let i = 0; i < samples.length; i++) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = samples[i].label;
+                select.appendChild(option);
+            }
+        }
+
+        function loadSample() {
+            const select = document.getElementById('sampleSelect');
+            const index = select.value;
+
+            if (index === "") {
+                return;
+            }
+
+            const sample = samples[index];
+            document.getElementById('question').value = sample.question;
+            document.getElementById('answer').value = sample.answer;
+
+            const resultDiv = document.getElementById('result');
+            resultDiv.style.display = 'none';
+        }
+
+        async function submitAnswer() {
+            const question = document.getElementById('question').value.trim();
+            const answer = document.getElementById('answer').value.trim();
+            const resultDiv = document.getElementById('result');
+            const loadingDiv = document.getElementById('loading');
+            const submitBtn = document.getElementById('submitBtn');
+
+            if (!question || !answer) {
+                alert('Please enter both question and answer');
+                return;
+            }
+
+            resultDiv.style.display = 'none';
+            loadingDiv.classList.add('active');
+            submitBtn.disabled = true;
+
+            try {
+                const response = await fetch('http://127.0.0.1:8000/api/ai/score-answer/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        question: question,
+                        answer: answer
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    resultDiv.className = 'result success';
+                    resultDiv.style.display = 'block';
+
+                    document.getElementById('scoreDisplay').innerHTML =
+                        data.data.score + '<span class="score-max">/5</span>';
+
+                    document.getElementById('rawOutput').textContent =
+                        'Raw output: ' + data.data.raw_output;
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.style.display = 'block';
+                    document.getElementById('scoreDisplay').textContent = '';
+                    document.getElementById('rawOutput').textContent =
+                        'Error: ' + data.error;
+                }
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.style.display = 'block';
+                document.getElementById('scoreDisplay').textContent = '';
+                document.getElementById('rawOutput').textContent =
+                    'Error: Could not reach the API. Make sure the Django server is running.';
+            } finally {
+                loadingDiv.classList.remove('active');
+                submitBtn.disabled = false;
+            }
+        }
+
+        populateSamples();
+    </script>
+</body>
+</html>
