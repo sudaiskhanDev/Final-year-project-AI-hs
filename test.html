@@ -4,111 +4,216 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>JobNest Admin Dashboard</title>
+    <title>JobNest - Masterdata API Testing</title>
 
     <style>
         * {
-            box-sizing: border-box;
             margin: 0;
             padding: 0;
+            box-sizing: border-box;
             font-family: Arial, sans-serif;
         }
 
         body {
-            background: #f1f5f9;
+            background: #f3f5f9;
+            color: #202938;
             padding: 25px;
-            color: #1e293b;
         }
 
-        .container { max-width: 1000px; margin: auto; }
-        h1 { margin-bottom: 8px; }
-        h2 { font-size: 19px; margin-bottom: 16px; }
-        .subtitle { color: #64748b; margin-bottom: 25px; }
+        .container {
+            max-width: 1150px;
+            margin: auto;
+        }
+
+        .header {
+            background: #172554;
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 22px;
+        }
+
+        .header h1 {
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: #cbd5e1;
+            font-size: 14px;
+        }
 
         .card {
             background: white;
             padding: 22px;
+            border-radius: 12px;
             margin-bottom: 20px;
-            border-radius: 10px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
         }
 
-        label {
-            display: block;
-            font-weight: 600;
-            margin: 12px 0 7px;
+        h2 {
+            font-size: 19px;
+            margin-bottom: 17px;
         }
 
-        input, textarea {
-            width: 100%;
-            padding: 11px;
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            outline: none;
-        }
-
-        textarea { min-height: 75px; resize: vertical; }
-        input:focus, textarea:focus { border-color: #2563eb; }
-
-        .row {
+        .config-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 15px;
         }
 
-        button {
-            padding: 11px 18px;
-            border: none;
-            border-radius: 6px;
-            color: white;
-            cursor: pointer;
-            margin-top: 15px;
-            margin-right: 7px;
-            font-weight: 600;
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 7px;
         }
 
-        .primary { background: #2563eb; }
-        .success { background: #16a34a; }
-        .warning { background: #d97706; }
-        .danger { background: #dc2626; }
+        input {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #2563eb;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            padding: 12px 22px;
+            background: white;
+            border: 1px solid #d1d5db;
+            border-radius: 7px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .tab.active {
+            background: #172554;
+            color: white;
+            border-color: #172554;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr auto auto;
+            gap: 12px;
+            align-items: end;
+        }
+
+        button {
+            padding: 11px 16px;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .primary {
+            background: #2563eb;
+            color: white;
+        }
+
+        .secondary {
+            background: #64748b;
+            color: white;
+        }
+
+        .success {
+            background: #15803d;
+            color: white;
+        }
+
+        .danger {
+            background: #dc2626;
+            color: white;
+        }
+
+        .warning {
+            background: #d97706;
+            color: white;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px;
+        }
+
+        th, td {
+            padding: 13px;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 13px;
+        }
+
+        th {
+            background: #f1f5f9;
+        }
+
+        .actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .actions button {
+            padding: 7px 10px;
+            font-size: 11px;
+        }
+
+        .response-box {
+            background: #111827;
+            color: #86efac;
+            padding: 17px;
+            border-radius: 8px;
+            min-height: 120px;
+            max-height: 350px;
+            overflow: auto;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            font-family: Consolas, monospace;
+            font-size: 13px;
+        }
 
         .status {
-            padding: 12px;
-            border-radius: 6px;
-            background: #f1f5f9;
             margin-top: 12px;
-            font-size: 14px;
+            font-size: 13px;
+            font-weight: bold;
         }
 
-        .hint {
-            font-size: 13px;
+        .muted {
             color: #64748b;
+            font-size: 12px;
             margin-top: 7px;
         }
 
-        .section-title {
-            margin: 28px 0 14px;
-            padding-bottom: 9px;
-            border-bottom: 2px solid #cbd5e1;
-        }
+        @media(max-width: 700px) {
+            body {
+                padding: 12px;
+            }
 
-        pre {
-            background: #0f172a;
-            color: #e2e8f0;
-            padding: 18px;
-            border-radius: 8px;
-            overflow-x: auto;
-            white-space: pre-wrap;
-            word-break: break-word;
-            min-height: 100px;
-            margin-top: 15px;
-        }
-
-        .hidden { display: none; }
-
-        @media(max-width: 650px) {
-            body { padding: 15px; }
-            .row { grid-template-columns: 1fr; }
+            .config-grid,
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
         }
     </style>
 </head>
@@ -117,257 +222,157 @@
 
 <div class="container">
 
-    <h1>JobNest Admin Dashboard</h1>
-    <p class="subtitle">
-        Admin Authentication, HR Profile & Candidate Profile CRUD Testing
-    </p>
+    <!-- HEADER -->
+    <div class="header">
+        <h1>JobNest Masterdata Testing</h1>
+        <p>Test Skills, Qualifications and Languages APIs</p>
+    </div>
+
 
     <!-- API CONFIGURATION -->
     <div class="card">
+
         <h2>API Configuration</h2>
 
-        <label>Backend API Base URL</label>
-        <input type="text" id="apiUrl"
-               value="http://127.0.0.1:8000">
+        <div class="config-grid">
+
+            <div>
+                <label>API Base URL</label>
+                <input
+                    type="text"
+                    id="apiBase"
+                    value="http://127.0.0.1:8000/api"
+                    placeholder="http://127.0.0.1:8000/api"
+                >
+                <p class="muted">
+                    Example: http://127.0.0.1:8000/api
+                </p>
+            </div>
+
+            <div>
+                <label>JWT Access Token (Optional)</label>
+                <input
+                    type="password"
+                    id="accessToken"
+                    placeholder="Enter access token if required"
+                >
+            </div>
+
+        </div>
+
     </div>
 
-    <!-- ADMIN LOGIN -->
-    <div class="card" id="loginSection">
-        <h2>1. Admin Login</h2>
 
-        <label>Email</label>
-        <input type="email" id="email"
-               value="admin@jobnest.com">
+    <!-- RESOURCE TABS -->
+    <div class="tabs">
 
-        <label>Password</label>
-        <input type="password" id="password"
-               value="Admin@12345">
-
-        <button class="primary" onclick="adminLogin()">
-            Login as Admin
+        <button class="tab active" data-resource="skills">
+            Skills
         </button>
-    </div>
 
-    <!-- ADMIN SESSION -->
-    <div class="card hidden" id="sessionSection">
-        <h2>Admin Session</h2>
-
-        <div class="status" id="sessionInfo"></div>
-
-        <button class="danger" onclick="adminLogout()">
-            Logout
+        <button class="tab" data-resource="qualifications">
+            Qualifications
         </button>
+
+        <button class="tab" data-resource="languages">
+            Languages
+        </button>
+
     </div>
 
-    <div id="crudSection" class="hidden">
 
-        <!-- ================================= -->
-        <!-- HR PROFILE CRUD -->
-        <!-- ================================= -->
+    <!-- CREATE / UPDATE FORM -->
+    <div class="card">
 
-        <h2 class="section-title">HR Profile APIs</h2>
+        <h2 id="formTitle">Create Skill</h2>
 
-        <!-- CREATE HR -->
-        <div class="card">
-            <h2>2. Create HR Profile</h2>
+        <form id="recordForm">
 
-            <label>HR User ID</label>
-            <input type="number" id="createUserId">
-
-            <div class="row">
-                <div>
-                    <label>Department</label>
-                    <input type="text" id="createDepartment">
-                </div>
+            <div class="form-grid">
 
                 <div>
-                    <label>Designation</label>
-                    <input type="text" id="createDesignation">
+                    <label id="fieldLabel">Skill Name</label>
+
+                    <input
+                        type="text"
+                        id="recordName"
+                        placeholder="Enter skill name"
+                        required
+                    >
                 </div>
+
+                <button type="submit" class="primary" id="submitBtn">
+                    Create
+                </button>
+
+                <button
+                    type="button"
+                    class="secondary"
+                    id="cancelBtn"
+                    style="display:none"
+                >
+                    Cancel
+                </button>
+
             </div>
 
-            <button class="success" onclick="createHRProfile()">
-                Create HR Profile
-            </button>
-        </div>
+        </form>
 
-        <!-- LIST HR -->
-        <div class="card">
-            <h2>3. Get All HR Profiles</h2>
+        <div class="status" id="formStatus"></div>
 
-            <button class="primary" onclick="getHRProfiles()">
-                Fetch All HR Profiles
-            </button>
-        </div>
-
-        <!-- DETAIL HR -->
-        <div class="card">
-            <h2>4. Get Single HR Profile</h2>
-
-            <label>HR Profile ID</label>
-            <input type="number" id="detailHRId">
-
-            <button class="primary" onclick="getHRProfileDetail()">
-                Get HR Profile
-            </button>
-        </div>
-
-        <!-- UPDATE HR -->
-        <div class="card">
-            <h2>5. Update HR Profile</h2>
-
-            <label>HR Profile ID</label>
-            <input type="number" id="updateHRId">
-
-            <div class="row">
-                <div>
-                    <label>Department</label>
-                    <input type="text" id="updateDepartment">
-                </div>
-
-                <div>
-                    <label>Designation</label>
-                    <input type="text" id="updateDesignation">
-                </div>
-            </div>
-
-            <button class="warning" onclick="updateHRProfile()">
-                Update HR Profile
-            </button>
-        </div>
-
-        <!-- DELETE HR -->
-        <div class="card">
-            <h2>6. Delete HR Profile</h2>
-
-            <label>HR Profile ID</label>
-            <input type="number" id="deleteHRId">
-
-            <button class="danger" onclick="deleteHRProfile()">
-                Delete HR Profile
-            </button>
-        </div>
+    </div>
 
 
-        <!-- ================================= -->
-        <!-- CANDIDATE PROFILE CRUD -->
-        <!-- ================================= -->
+    <!-- TABLE -->
+    <div class="card">
 
-        <h2 class="section-title">Candidate Profile APIs</h2>
+        <h2 id="tableTitle">Skills List</h2>
 
-        <!-- CREATE CANDIDATE -->
-        <div class="card">
-            <h2>7. Create Candidate Profile</h2>
+        <button
+            class="success"
+            id="refreshBtn"
+            style="margin-bottom:15px"
+        >
+            Refresh Records
+        </button>
 
-            <label>Candidate User ID</label>
-            <input type="number" id="candidateCreateUserId">
+        <div class="table-wrapper">
 
-            <div class="row">
-                <div>
-                    <label>Date of Birth</label>
-                    <input type="date" id="candidateCreateDob">
-                </div>
+            <table>
 
-                <div>
-                    <label>Gender</label>
-                    <input type="text" id="candidateCreateGender"
-                           placeholder="Enter exact GENDER_CHOICES value">
-                </div>
-            </div>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Created At</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
 
-            <label>Address</label>
-            <textarea id="candidateCreateAddress"
-                      placeholder="Enter candidate address"></textarea>
+                <tbody id="tableBody">
 
-            <p class="hint">
-                User ID required hai. Agar signal ne profile pehle hi
-                create kar diya hai to 409 Conflict expected hai.
-            </p>
+                    <tr>
+                        <td colspan="4">Loading records...</td>
+                    </tr>
 
-            <button class="success" onclick="createCandidateProfile()">
-                Create Candidate Profile
-            </button>
-        </div>
+                </tbody>
 
-        <!-- LIST CANDIDATE -->
-        <div class="card">
-            <h2>8. Get All Candidate Profiles</h2>
+            </table>
 
-            <button class="primary" onclick="getCandidateProfiles()">
-                Fetch All Candidate Profiles
-            </button>
-        </div>
-
-        <!-- DETAIL CANDIDATE -->
-        <div class="card">
-            <h2>9. Get Single Candidate Profile</h2>
-
-            <label>Candidate Profile ID</label>
-            <input type="number" id="candidateDetailId">
-
-            <button class="primary"
-                    onclick="getCandidateProfileDetail()">
-                Get Candidate Profile
-            </button>
-        </div>
-
-        <!-- UPDATE CANDIDATE -->
-        <div class="card">
-            <h2>10. Update Candidate Profile</h2>
-
-            <label>Candidate Profile ID</label>
-            <input type="number" id="candidateUpdateId">
-
-            <div class="row">
-                <div>
-                    <label>Date of Birth</label>
-                    <input type="date" id="candidateUpdateDob">
-                </div>
-
-                <div>
-                    <label>Gender</label>
-                    <input type="text" id="candidateUpdateGender"
-                           placeholder="New gender value">
-                </div>
-            </div>
-
-            <label>Address</label>
-            <textarea id="candidateUpdateAddress"
-                      placeholder="New address"></textarea>
-
-            <p class="hint">
-                PATCH request: Sirf filled fields update hongi.
-            </p>
-
-            <button class="warning"
-                    onclick="updateCandidateProfile()">
-                Update Candidate Profile
-            </button>
-        </div>
-
-        <!-- DELETE CANDIDATE -->
-        <div class="card">
-            <h2>11. Delete Candidate Profile</h2>
-
-            <label>Candidate Profile ID</label>
-            <input type="number" id="candidateDeleteId">
-
-            <p class="hint">
-                Sirf Candidate Profile delete hoga, User account nahi.
-            </p>
-
-            <button class="danger"
-                    onclick="deleteCandidateProfile()">
-                Delete Candidate Profile
-            </button>
         </div>
 
     </div>
+
 
     <!-- API RESPONSE -->
     <div class="card">
+
         <h2>API Response</h2>
-        <pre id="response">Waiting for API request...</pre>
+
+        <div class="response-box" id="responseBox">
+            API responses will appear here...
+        </div>
+
     </div>
 
 </div>
@@ -375,462 +380,580 @@
 
 <script>
 
-// ============================================
-// CONFIGURATION & AUTHENTICATION
-// ============================================
+    // =====================================================
+    // RESOURCE CONFIGURATION
+    // =====================================================
 
-const API_BASE_URL = () =>
-    document.getElementById("apiUrl")
-        .value.trim().replace(/\/+$/, "");
+    const resources = {
 
-let accessToken = localStorage.getItem("access_token") || "";
-let currentUser = null;
+        skills: {
+            label: "Skill",
+            endpoint: "skills",
+            idKey: "skill_id",
+            nameKey: "skill_name"
+        },
 
+        qualifications: {
+            label: "Qualification",
+            endpoint: "qualifications",
+            idKey: "qualification_id",
+            nameKey: "qualification_name"
+        },
 
-function showResponse(data) {
-    document.getElementById("response").textContent =
-        typeof data === "string"
-            ? data
-            : JSON.stringify(data, null, 4);
-}
+        languages: {
+            label: "Language",
+            endpoint: "languages",
+            idKey: "lang_id",
+            nameKey: "language_name"
+        }
 
-
-function updateDashboard() {
-
-    const loggedIn = Boolean(
-        accessToken &&
-        currentUser &&
-        currentUser.role === "admin"
-    );
-
-    document.getElementById("loginSection")
-        .classList.toggle("hidden", loggedIn);
-
-    document.getElementById("sessionSection")
-        .classList.toggle("hidden", !loggedIn);
-
-    document.getElementById("crudSection")
-        .classList.toggle("hidden", !loggedIn);
-
-    if (loggedIn) {
-        document.getElementById("sessionInfo").textContent =
-            `Logged in: ${currentUser.full_name}
-             (${currentUser.email}) | Role: ${currentUser.role}`;
-    }
-}
-
-
-// COMMON API REQUEST FUNCTION
-async function request(endpoint, options = {}, authenticated = false) {
-
-    const headers = {
-        "Content-Type": "application/json",
-        ...(options.headers || {})
     };
 
-    if (authenticated && accessToken) {
-        headers.Authorization = `Bearer ${accessToken}`;
+
+    let activeResource = "skills";
+    let editingId = null;
+
+
+    // =====================================================
+    // DOM ELEMENTS
+    // =====================================================
+
+    const apiBase = document.getElementById("apiBase");
+    const accessToken = document.getElementById("accessToken");
+
+    const recordForm = document.getElementById("recordForm");
+    const recordName = document.getElementById("recordName");
+
+    const formTitle = document.getElementById("formTitle");
+    const fieldLabel = document.getElementById("fieldLabel");
+    const submitBtn = document.getElementById("submitBtn");
+    const cancelBtn = document.getElementById("cancelBtn");
+
+    const tableTitle = document.getElementById("tableTitle");
+    const tableBody = document.getElementById("tableBody");
+
+    const responseBox = document.getElementById("responseBox");
+    const formStatus = document.getElementById("formStatus");
+
+
+    // =====================================================
+    // API URL
+    // =====================================================
+
+    function getBaseURL() {
+
+        return apiBase.value.trim().replace(/\/+$/, "");
+
     }
 
-    try {
 
-        const response = await fetch(
-            `${API_BASE_URL()}${endpoint}`,
-            {
-                ...options,
-                headers,
-                credentials: "include"
-            }
-        );
+    function getCollectionURL() {
 
-        const raw = await response.text();
+        const resource = resources[activeResource];
 
-        let data;
+        return `${getBaseURL()}/${resource.endpoint}/`;
+
+    }
+
+
+    function getDetailURL(id) {
+
+        return `${getCollectionURL()}${encodeURIComponent(id)}/`;
+
+    }
+
+
+    // =====================================================
+    // API REQUEST FUNCTION
+    // =====================================================
+
+    async function apiRequest(url, method = "GET", payload = null) {
+
+        const headers = {
+            "Accept": "application/json"
+        };
+
+        if (payload !== null) {
+            headers["Content-Type"] = "application/json";
+        }
+
+        const token = accessToken.value.trim();
+
+        if (token) {
+            headers["Authorization"] = `Bearer ${token}`;
+        }
+
+        const options = {
+            method,
+            headers,
+            credentials: "include"
+        };
+
+        if (payload !== null) {
+            options.body = JSON.stringify(payload);
+        }
+
+        const response = await fetch(url, options);
+
+        const rawText = await response.text();
+
+        let body;
 
         try {
-            data = raw ? JSON.parse(raw) : null;
+            body = rawText ? JSON.parse(rawText) : null;
         } catch {
-            data = raw;
+            body = { raw_response: rawText };
         }
 
-        showResponse({
-            status: response.status,
-            statusText: response.statusText,
-            response: data
-        });
-
-        if (response.status === 401 && authenticated) {
-
-            accessToken = "";
-            currentUser = null;
-
-            localStorage.removeItem("access_token");
-            localStorage.removeItem("user_data");
-
-            updateDashboard();
-        }
+        responseBox.textContent =
+            `Method: ${method}\n` +
+            `URL: ${url}\n` +
+            `Status: ${response.status}\n\n` +
+            JSON.stringify(body, null, 4);
 
         return {
             ok: response.ok,
             status: response.status,
-            data
+            body
         };
 
-    } catch (error) {
+    }
 
-        showResponse({
-            error: error.message,
-            message: "Backend connection failed. Check server and CORS."
+
+    // =====================================================
+    // RESPONSE ERROR HANDLING
+    // =====================================================
+
+    function showError(error) {
+
+        responseBox.textContent =
+            "Request Error:\n\n" + String(error);
+
+        formStatus.textContent =
+            "Request failed. Check the API response.";
+
+        formStatus.style.color = "#dc2626";
+
+    }
+
+
+    // =====================================================
+    // LOAD RECORDS
+    // =====================================================
+
+    async function loadRecords() {
+
+        tableBody.innerHTML = `
+            <tr>
+                <td colspan="4">Loading...</td>
+            </tr>
+        `;
+
+        try {
+
+            const result = await apiRequest(
+                getCollectionURL(),
+                "GET"
+            );
+
+            if (!result.ok) {
+                throw new Error(
+                    result.body?.message || `HTTP ${result.status}`
+                );
+            }
+
+            const records = result.body?.data;
+
+            if (!Array.isArray(records)) {
+                throw new Error(
+                    "Expected a list in response.data"
+                );
+            }
+
+            renderTable(records);
+
+        } catch (error) {
+
+            tableBody.innerHTML = `
+                <tr>
+                    <td colspan="4">Unable to load records.</td>
+                </tr>
+            `;
+
+            showError(error);
+
+        }
+
+    }
+
+
+    // =====================================================
+    // RENDER TABLE
+    // =====================================================
+
+    function escapeHTML(value) {
+
+        return String(value ?? "").replace(/[&<>"']/g, char => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        })[char]);
+
+    }
+
+
+    function renderTable(records) {
+
+        const resource = resources[activeResource];
+
+        if (records.length === 0) {
+
+            tableBody.innerHTML = `
+                <tr>
+                    <td colspan="4">No records found.</td>
+                </tr>
+            `;
+
+            return;
+
+        }
+
+        tableBody.innerHTML = records.map(record => {
+
+            const id = record[resource.idKey];
+            const name = record[resource.nameKey];
+            const createdAt = record.created_at;
+
+            return `
+                <tr>
+
+                    <td>${escapeHTML(id)}</td>
+
+                    <td>${escapeHTML(name)}</td>
+
+                    <td>${escapeHTML(createdAt)}</td>
+
+                    <td>
+
+                        <div class="actions">
+
+                            <button
+                                class="secondary"
+                                data-action="view"
+                                data-id="${escapeHTML(id)}"
+                            >
+                                View
+                            </button>
+
+                            <button
+                                class="warning"
+                                data-action="edit"
+                                data-id="${escapeHTML(id)}"
+                            >
+                                Edit
+                            </button>
+
+                            <button
+                                class="danger"
+                                data-action="delete"
+                                data-id="${escapeHTML(id)}"
+                            >
+                                Delete
+                            </button>
+
+                        </div>
+
+                    </td>
+
+                </tr>
+            `;
+
+        }).join("");
+
+    }
+
+
+    // =====================================================
+    // TAB SWITCHING
+    // =====================================================
+
+    document.querySelectorAll(".tab").forEach(tab => {
+
+        tab.addEventListener("click", () => {
+
+            document.querySelectorAll(".tab").forEach(item => {
+                item.classList.remove("active");
+            });
+
+            tab.classList.add("active");
+
+            activeResource = tab.dataset.resource;
+
+            const resource = resources[activeResource];
+
+            tableTitle.textContent = resource.label + "s List";
+            formTitle.textContent = "Create " + resource.label;
+            fieldLabel.textContent = resource.label + " Name";
+
+            recordName.placeholder =
+                "Enter " + resource.label.toLowerCase() + " name";
+
+            resetForm();
+
+            loadRecords();
+
         });
 
-        return {
-            ok: false,
-            status: 0,
-            data: null
+    });
+
+
+    // =====================================================
+    // RESET FORM
+    // =====================================================
+
+    function resetForm() {
+
+        editingId = null;
+
+        recordForm.reset();
+
+        const resource = resources[activeResource];
+
+        formTitle.textContent = "Create " + resource.label;
+        submitBtn.textContent = "Create";
+        submitBtn.className = "primary";
+
+        cancelBtn.style.display = "none";
+
+        formStatus.textContent = "";
+
+    }
+
+
+    cancelBtn.addEventListener("click", resetForm);
+
+
+    // =====================================================
+    // CREATE / UPDATE RECORD
+    // =====================================================
+
+    recordForm.addEventListener("submit", async event => {
+
+        event.preventDefault();
+
+        const resource = resources[activeResource];
+
+        const name = recordName.value.trim();
+
+        if (!name) {
+            formStatus.textContent = "Name cannot be empty.";
+            formStatus.style.color = "#dc2626";
+            return;
+        }
+
+        const payload = {
+            [resource.nameKey]: name
         };
-    }
-}
 
+        let url;
+        let method;
 
-// ADMIN LOGIN
-async function adminLogin() {
+        if (editingId !== null) {
 
-    const email = document.getElementById("email").value.trim();
-    const password = document.getElementById("password").value;
+            url = getDetailURL(editingId);
+            method = "PATCH";
 
-    if (!email || !password) {
-        showResponse("Email and password are required.");
-        return;
-    }
+        } else {
 
-    const result = await request("/api/auth/login/", {
-        method: "POST",
-        body: JSON.stringify({ email, password })
+            url = getCollectionURL();
+            method = "POST";
+
+        }
+
+        try {
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Processing...";
+
+            const result = await apiRequest(
+                url,
+                method,
+                payload
+            );
+
+            if (!result.ok) {
+
+                formStatus.textContent =
+                    result.body?.message ||
+                    "Request failed with status " + result.status;
+
+                formStatus.style.color = "#dc2626";
+
+                return;
+
+            }
+
+            formStatus.textContent = editingId !== null
+                ? resource.label + " updated successfully!"
+                : resource.label + " created successfully!";
+
+            formStatus.style.color = "#15803d";
+
+            resetForm();
+
+            await loadRecords();
+
+        } catch (error) {
+
+            showError(error);
+
+        } finally {
+
+            submitBtn.disabled = false;
+
+            if (editingId === null) {
+                submitBtn.textContent = "Create";
+            }
+
+        }
+
     });
 
-    if (!result.ok) return;
 
-    const user = result.data?.data?.user;
-    const token = result.data?.data?.access;
+    // =====================================================
+    // TABLE ACTIONS
+    // =====================================================
 
-    if (!user || !token) {
-        showResponse({
-            message: "Login response does not contain expected user/access fields.",
-            response: result.data
-        });
-        return;
-    }
+    tableBody.addEventListener("click", async event => {
 
-    if (user.role !== "admin") {
-        showResponse("Access denied: Only Admin can use this dashboard.");
-        return;
-    }
+        const button = event.target.closest("button[data-action]");
 
-    accessToken = token;
-    currentUser = user;
+        if (!button) return;
 
-    localStorage.setItem("access_token", token);
-    localStorage.setItem("user_data", JSON.stringify(user));
+        const action = button.dataset.action;
+        const id = button.dataset.id;
 
-    updateDashboard();
+        try {
 
-    showResponse({
-        success: true,
-        message: "Admin login successful. Access token saved.",
-        user
+            // VIEW RECORD
+            if (action === "view") {
+
+                const result = await apiRequest(
+                    getDetailURL(id),
+                    "GET"
+                );
+
+                return;
+
+            }
+
+
+            // EDIT RECORD
+            if (action === "edit") {
+
+                const result = await apiRequest(
+                    getDetailURL(id),
+                    "GET"
+                );
+
+                if (!result.ok) {
+                    throw new Error(
+                        result.body?.message || "Unable to fetch record."
+                    );
+                }
+
+                const resource = resources[activeResource];
+                const record = result.body?.data;
+
+                if (!record) {
+                    throw new Error("Record data not found.");
+                }
+
+                editingId = record[resource.idKey];
+
+                recordName.value = record[resource.nameKey] || "";
+
+                formTitle.textContent =
+                    "Update " + resource.label;
+
+                submitBtn.textContent = "Update";
+                submitBtn.className = "warning";
+
+                cancelBtn.style.display = "inline-block";
+
+                formStatus.textContent =
+                    "Editing record ID: " + editingId;
+
+                formStatus.style.color = "#d97706";
+
+                window.scrollTo({
+                    top: 0,
+                    behavior: "smooth"
+                });
+
+                return;
+
+            }
+
+
+            // DELETE RECORD
+            if (action === "delete") {
+
+                const confirmed = confirm(
+                    `Are you sure you want to delete this record? ID: ${id}`
+                );
+
+                if (!confirmed) return;
+
+                const result = await apiRequest(
+                    getDetailURL(id),
+                    "DELETE"
+                );
+
+                if (!result.ok) {
+                    throw new Error(
+                        result.body?.message || "Delete failed."
+                    );
+                }
+
+                resetForm();
+
+                await loadRecords();
+
+                formStatus.textContent =
+                    resources[activeResource].label +
+                    " deleted successfully!";
+
+                formStatus.style.color = "#15803d";
+
+            }
+
+        } catch (error) {
+
+            showError(error);
+
+        }
+
     });
-}
 
 
-// ADMIN LOGOUT
-async function adminLogout() {
+    // =====================================================
+    // REFRESH BUTTON
+    // =====================================================
 
-    const result = await request(
-        "/api/auth/logout/",
-        { method: "POST" },
-        true
+    document.getElementById("refreshBtn").addEventListener(
+        "click",
+        loadRecords
     );
 
-    accessToken = "";
-    currentUser = null;
 
-    localStorage.removeItem("access_token");
-    localStorage.removeItem("user_data");
+    // =====================================================
+    // INITIAL LOAD
+    // =====================================================
 
-    updateDashboard();
-
-    if (result.ok) {
-        showResponse("Admin logged out successfully.");
-    }
-}
-
-
-// ============================================
-// HR PROFILE APIs
-// ============================================
-
-async function createHRProfile() {
-
-    const user_id = document.getElementById("createUserId").value;
-    const department = document.getElementById("createDepartment").value.trim();
-    const designation = document.getElementById("createDesignation").value.trim();
-
-    if (!user_id || !department || !designation) {
-        showResponse("Please fill all fields.");
-        return;
-    }
-
-    await request("/api/hr-profiles/create/", {
-        method: "POST",
-        body: JSON.stringify({
-            user_id: Number(user_id),
-            department,
-            designation
-        })
-    }, true);
-}
-
-
-async function getHRProfiles() {
-
-    await request("/api/hr-profiles/", {
-        method: "GET"
-    }, true);
-}
-
-
-async function getHRProfileDetail() {
-
-    const id = document.getElementById("detailHRId").value;
-
-    if (!id) {
-        showResponse("Please enter HR Profile ID.");
-        return;
-    }
-
-    await request(`/api/hr-profiles/${id}/`, {
-        method: "GET"
-    }, true);
-}
-
-
-async function updateHRProfile() {
-
-    const id = document.getElementById("updateHRId").value;
-    const department = document.getElementById("updateDepartment").value.trim();
-    const designation = document.getElementById("updateDesignation").value.trim();
-
-    if (!id) {
-        showResponse("Please enter HR Profile ID.");
-        return;
-    }
-
-    const payload = {};
-
-    if (department) payload.department = department;
-    if (designation) payload.designation = designation;
-
-    if (!Object.keys(payload).length) {
-        showResponse("Enter at least one field to update.");
-        return;
-    }
-
-    await request(`/api/hr-profiles/${id}/update/`, {
-        method: "PATCH",
-        body: JSON.stringify(payload)
-    }, true);
-}
-
-
-async function deleteHRProfile() {
-
-    const id = document.getElementById("deleteHRId").value;
-
-    if (!id) {
-        showResponse("Please enter HR Profile ID.");
-        return;
-    }
-
-    if (!confirm(`Delete HR Profile ${id}? User account will remain.`)) {
-        return;
-    }
-
-    await request(`/api/hr-profiles/${id}/delete/`, {
-        method: "DELETE"
-    }, true);
-}
-
-
-// ============================================
-// CANDIDATE PROFILE APIs
-// ============================================
-
-
-// CREATE CANDIDATE PROFILE
-// POST /api/candidate-profiles/create/
-
-async function createCandidateProfile() {
-
-    const user_id =
-        document.getElementById("candidateCreateUserId").value;
-
-    const date_of_birth =
-        document.getElementById("candidateCreateDob").value;
-
-    const gender =
-        document.getElementById("candidateCreateGender").value.trim();
-
-    const address =
-        document.getElementById("candidateCreateAddress").value.trim();
-
-    if (!user_id) {
-        showResponse("Candidate User ID is required.");
-        return;
-    }
-
-    const payload = {
-        user_id: Number(user_id),
-        date_of_birth: date_of_birth || null,
-        gender: gender || null,
-        address: address
-    };
-
-    await request("/api/candidate-profiles/create/", {
-        method: "POST",
-        body: JSON.stringify(payload)
-    }, true);
-}
-
-
-// LIST CANDIDATE PROFILES
-// GET /api/candidate-profiles/
-
-async function getCandidateProfiles() {
-
-    await request("/api/candidate-profiles/", {
-        method: "GET"
-    }, true);
-}
-
-
-// GET SINGLE CANDIDATE PROFILE
-// GET /api/candidate-profiles/<candidate_id>/
-
-async function getCandidateProfileDetail() {
-
-    const id =
-        document.getElementById("candidateDetailId").value;
-
-    if (!id) {
-        showResponse("Please enter Candidate Profile ID.");
-        return;
-    }
-
-    await request(`/api/candidate-profiles/${id}/`, {
-        method: "GET"
-    }, true);
-}
-
-
-// UPDATE CANDIDATE PROFILE
-// PATCH /api/candidate-profiles/<candidate_id>/update/
-
-async function updateCandidateProfile() {
-
-    const id =
-        document.getElementById("candidateUpdateId").value;
-
-    const date_of_birth =
-        document.getElementById("candidateUpdateDob").value;
-
-    const gender =
-        document.getElementById("candidateUpdateGender").value.trim();
-
-    const address =
-        document.getElementById("candidateUpdateAddress").value.trim();
-
-    if (!id) {
-        showResponse("Please enter Candidate Profile ID.");
-        return;
-    }
-
-    const payload = {};
-
-    if (date_of_birth) {
-        payload.date_of_birth = date_of_birth;
-    }
-
-    if (gender) {
-        payload.gender = gender;
-    }
-
-    if (address) {
-        payload.address = address;
-    }
-
-    if (!Object.keys(payload).length) {
-        showResponse("Enter at least one field to update.");
-        return;
-    }
-
-    await request(`/api/candidate-profiles/${id}/update/`, {
-        method: "PATCH",
-        body: JSON.stringify(payload)
-    }, true);
-}
-
-
-// DELETE CANDIDATE PROFILE
-// DELETE /api/candidate-profiles/<candidate_id>/delete/
-
-async function deleteCandidateProfile() {
-
-    const id =
-        document.getElementById("candidateDeleteId").value;
-
-    if (!id) {
-        showResponse("Please enter Candidate Profile ID.");
-        return;
-    }
-
-    if (!confirm(`Delete Candidate Profile ${id}? User account will remain.`)) {
-        return;
-    }
-
-    await request(`/api/candidate-profiles/${id}/delete/`, {
-        method: "DELETE"
-    }, true);
-}
-
-
-// ============================================
-// RESTORE ADMIN SESSION
-// ============================================
-
-try {
-
-    const savedUser = localStorage.getItem("user_data");
-
-    if (accessToken && savedUser) {
-
-        currentUser = JSON.parse(savedUser);
-
-        if (currentUser.role !== "admin") {
-            accessToken = "";
-            currentUser = null;
-        }
-    }
-
-} catch {
-
-    accessToken = "";
-    currentUser = null;
-
-    localStorage.removeItem("access_token");
-    localStorage.removeItem("user_data");
-}
-
-updateDashboard();
+    loadRecords();
 
 </script>
 

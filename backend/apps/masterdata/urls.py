@@ -1,9 +1,12 @@
 from django.urls import path
 
 from .views import (
-    skill_list_create, skill_detail,
-    qualification_list_create, qualification_detail,
-    language_list_create, language_detail,
+    skill_list_create,
+    skill_detail,
+    qualification_list_create,
+    qualification_detail,
+    language_list_create,
+    language_detail,
 )
 
 
