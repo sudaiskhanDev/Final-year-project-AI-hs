@@ -1,15 +1,23 @@
-from django.contrib.auth import authenticate, login as django_login, logout as django_logout
-from django.contrib.auth.hashers import make_password
-from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_http_methods
 
-from apps.accounts.models import User, CandidateProfile, HRProfile
-from utils.response import success_response, error_response
-from utils.validators import parse_json, require_fields
-  
+from django.contrib.auth import authenticate
+from django.conf import settings
+
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.response import Response
+from rest_framework import status
+
+from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.exceptions import TokenError
+
+from apps.accounts.models import CandidateProfile, HRProfile
+from apps.accounts.serializers.auth_serializers import RegisterSerializer
+
+
 # ============================================================
-# HELPER — role-specific ID bhi payload mein add karta hai
+# HELPER — Role-specific ID payload
 # ============================================================
+
 def build_user_payload(user):
     data = {
         "user_id": user.user_id,
@@ -18,153 +26,207 @@ def build_user_payload(user):
         "phone_no": user.phone_no,
         "role": user.role,
     }
+
     if user.role == "candidate":
         profile, _ = CandidateProfile.objects.get_or_create(user=user)
         data["candidate_id"] = profile.candidate_id
+
     elif user.role == "hr":
         profile, _ = HRProfile.objects.get_or_create(user=user)
         data["hr_id"] = profile.hr_id
+
     return data
 
 
 # ============================================================
 # REGISTER
 # POST /api/auth/register/
-# Body: { full_name, email, password, confirm_password, phone_no?, role? }
 # ============================================================
-@csrf_exempt
-@require_http_methods(["POST"])
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
 def register(request):
-    data, err = parse_json(request)
-    if err:
-        return error_response(err, status=400)
 
-    # Required fields
-    err = require_fields(data, ["full_name", "email", "password", "confirm_password"])
-    if err:
-        return error_response(err, status=400)
+    serializer = RegisterSerializer(data=request.data)
 
-    # Password match
-    if data["password"] != data["confirm_password"]:
-        return error_response("Passwords do not match", status=400)
+    if not serializer.is_valid():
+        return Response(
+            {
+                "success": False,
+                "message": "Validation failed",
+                "data": serializer.errors,
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )
 
-    # Password length (basic)
-    if len(data["password"]) < 8:
-        return error_response("Password must be at least 8 characters", status=400)
+    user = serializer.save()
 
-    # Email unique
-    if User.objects.filter(email=data["email"]).exists():
-        return error_response("Email already registered", status=409)
-
-    # Role validate — register pe sirf 'candidate' ya 'hr' allow karenge
-    # 'admin' sirf superuser/admin dashboard se banega
-    role = data.get("role", "candidate")
-    allowed_roles = ["candidate", "hr"]
-    if role not in allowed_roles:
-        return error_response(f"Invalid role. Allowed at register: {allowed_roles}", status=400)
-
-    user = User.objects.create(
-        full_name=data["full_name"],
-        email=data["email"],
-        phone_no=data.get("phone_no", ""),
-        role=role,
-        password=make_password(data["password"]),
-    )
-
-    return success_response(
+    return Response(
         {
-            "user_id": user.user_id,
-            "full_name": user.full_name,
-            "email": user.email,
-            "role": user.role,
+            "success": True,
+            "message": "Registration successful",
+            "data": {
+                "user_id": user.user_id,
+                "full_name": user.full_name,
+                "email": user.email,
+                "role": user.role,
+            },
         },
-        message="Registration successful",
-        status=201,
+        status=status.HTTP_201_CREATED,
     )
 
 
 # ============================================================
 # LOGIN
 # POST /api/auth/login/
-# Body: { email, password }
-# Session cookie set hoti hai response mein
+# Access Token: JSON response
+# Refresh Token: HttpOnly cookie
 # ============================================================
-@csrf_exempt
-@require_http_methods(["POST"])
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
 def login(request):
-    data, err = parse_json(request)
-    if err:
-        return error_response(err, status=400)
 
-    err = require_fields(data, ["email", "password"])
-    if err:
-        return error_response(err, status=400)
+    email = request.data.get("email")
+    password = request.data.get("password")
 
-    # authenticate() email + password check karta hai (USERNAME_FIELD = email)
-    user = authenticate(request, username=data["email"], password=data["password"])
+    if not email or not password:
+        return Response(
+            {
+                "success": False,
+                "message": "Email and password are required",
+                "data": None,
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    user = authenticate(
+        request,
+        username=email,
+        password=password,
+    )
+
     if user is None:
-        return error_response("Invalid email or password", status=401)
+        return Response(
+            {
+                "success": False,
+                "message": "Invalid email or password",
+                "data": None,
+            },
+            status=status.HTTP_401_UNAUTHORIZED,
+        )
 
     if not user.is_active:
-        return error_response("Account is inactive", status=403)
+        return Response(
+            {
+                "success": False,
+                "message": "Account is inactive",
+                "data": None,
+            },
+            status=status.HTTP_403_FORBIDDEN,
+        )
 
-    # Django session create karo (cookie automatically set hoti hai)
-    django_login(request, user)
+    refresh = RefreshToken.for_user(user)
+    access = refresh.access_token
 
-    return success_response(
-        build_user_payload(user),
-        # {
-        #     "user_id": user.user_id,
-        #     "full_name": user.full_name,
-        #     "email": user.email,
-        #     "role": user.role,
-        # },
-        message="Login successful",
+    response = Response(
+        {
+            "success": True,
+            "message": "Login successful",
+            "data": {
+                "user": build_user_payload(user),
+                "access": str(access),
+            },
+        },
+        status=status.HTTP_200_OK,
     )
+
+    response.set_cookie(
+        key="refresh_token",
+        value=str(refresh),
+        httponly=True,
+        secure=not settings.DEBUG,
+        samesite="Lax",
+        max_age=7 * 24 * 60 * 60,
+        path="/api/auth/",
+    )
+
+    return response
 
 
 # ============================================================
 # LOGOUT
 # POST /api/auth/logout/
-# Session destroy karta hai
 # ============================================================
-@csrf_exempt
-@require_http_methods(["POST"])
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
 def logout(request):
-    if not request.user.is_authenticated:
-        return error_response("Not logged in", status=401)
 
-    django_logout(request)
-    return success_response(message="Logout successful")
+    refresh_token = request.COOKIES.get("refresh_token")
+
+    if not refresh_token:
+        return Response(
+            {
+                "success": False,
+                "message": "Refresh token not found",
+                "data": None,
+            },
+            status=status.HTTP_401_UNAUTHORIZED,
+        )
+
+    try:
+        token = RefreshToken(refresh_token)
+        token.blacklist()
+
+        response = Response(
+            {
+                "success": True,
+                "message": "Logout successful",
+                "data": {},
+            },
+            status=status.HTTP_200_OK,
+        )
+
+        response.delete_cookie(
+            key="refresh_token",
+            path="/api/auth/",
+            samesite="Lax",
+        )
+
+        return response
+
+    except TokenError:
+        return Response(
+            {
+                "success": False,
+                "message": "Invalid or expired refresh token",
+                "data": None,
+            },
+            status=status.HTTP_401_UNAUTHORIZED,
+        )
 
 
 # ============================================================
-# ME — current logged-in user
+# ME
 # GET /api/auth/me/
 # ============================================================
-@require_http_methods(["GET"])
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
 def me(request):
-    if not request.user.is_authenticated:
-        return error_response("Not authenticated", status=401)
 
     user = request.user
+
     payload = build_user_payload(user)
     payload["is_active"] = user.is_active
     payload["created_at"] = user.created_at
-    return success_response(payload, message="Current user")
 
-
-    # user = request.user
-    # return success_response(
-    #     {
-    #     "user_id": user.user_id,
-    #     "full_name": user.full_name,
-    #     "email": user.email,
-    #     "phone_no": user.phone_no,
-    #     "role": user.role,
-    #     "is_active": user.is_active,
-    #     "created_at": user.created_at,
-    # }, message="Current user")   
-
-
-    
+    return Response(
+        {
+            "success": True,
+            "message": "Current user",
+            "data": payload,
+        },
+        status=status.HTTP_200_OK,
+    )

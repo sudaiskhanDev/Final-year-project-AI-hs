@@ -29,6 +29,8 @@ urlpatterns = [
     path("api/", include("apps.hiring.urls")),
     path("api/ai/", include("apps.ai_services.urls")),
     path("api/workflows/", include("apps.workflows.urls")),
+    # Dashboards APIs
+    path("api/dashboards/", include("apps.dashboards.urls")),
 
 ]
 

@@ -1,152 +1,200 @@
-from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_http_methods
+
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+from rest_framework import status
 
 from apps.accounts.models import User, CandidateProfile
-from utils.response import success_response, error_response
-from utils.validators import parse_json, require_fields
-# from utils.decorators import admin_required_json   # testing ke liye comment
+from apps.accounts.serializers.candidate_profile_serializers import CandidateProfileSerializer
 
 
 # ============================================================
 # CREATE CANDIDATE PROFILE
 # POST /api/candidate-profiles/create/
 # ============================================================
-@csrf_exempt
-@require_http_methods(["POST"])
+@api_view(["POST"])
 def candidate_profile_create(request):
-    data, err = parse_json(request)
-    if err:
-        return error_response(err, status=400)
 
-    err = require_fields(data, ["user_id"])
-    if err:
-        return error_response(err, status=400)
+    user_id = request.data.get("user_id")
+
+    if not user_id:
+        return Response({
+            "success": False,
+            "message": "user_id is required",
+            "data": None
+        }, status=status.HTTP_400_BAD_REQUEST)
 
     try:
-        user = User.objects.get(pk=data["user_id"])
+        user = User.objects.get(pk=user_id)
+
     except User.DoesNotExist:
-        return error_response("User not found", status=404)
+        return Response({
+            "success": False,
+            "message": "User not found",
+            "data": None
+        }, status=status.HTTP_404_NOT_FOUND)
 
     if user.role != "candidate":
-        return error_response(
-            f"User role must be 'candidate' (current: {user.role})",
-            status=400,
-        )
+        return Response({
+            "success": False,
+            "message": f"User role must be 'candidate' (current: {user.role})",
+            "data": None
+        }, status=status.HTTP_400_BAD_REQUEST)
 
     if CandidateProfile.objects.filter(user=user).exists():
-        return error_response("Candidate profile already exists for this user", status=409)
+        return Response({
+            "success": False,
+            "message": "Candidate profile already exists for this user",
+            "data": None
+        }, status=status.HTTP_409_CONFLICT)
 
-    gender = data.get("gender")
-    if gender:
-        valid_genders = [g[0] for g in CandidateProfile.GENDER_CHOICES]
-        if gender not in valid_genders:
-            return error_response(f"Invalid gender. Allowed: {valid_genders}", status=400)
+    serializer = CandidateProfileSerializer(data={
+        "user": user.user_id,
+        "date_of_birth": request.data.get("date_of_birth"),
+        "gender": request.data.get("gender"),
+        "address": request.data.get("address")
+    })
 
-    profile = CandidateProfile.objects.create(
-        user=user,
-        date_of_birth=data.get("date_of_birth"),
-        gender=gender,
-        address=data.get("address"),
-    )
+    if serializer.is_valid():
+        profile = serializer.save()
 
-    return success_response(
-        {
-            "candidate_id": profile.candidate_id,
-            "user_id": profile.user.user_id,
-            "date_of_birth": profile.date_of_birth,
-            "gender": profile.gender,
-            "address": profile.address,
-        },
-        message="Candidate profile created",
-        status=201,
-    )
+        return Response({
+            "success": True,
+            "message": "Candidate profile created",
+            "data": {
+                "candidate_id": profile.candidate_id,
+                "user_id": profile.user.user_id,
+                "date_of_birth": profile.date_of_birth,
+                "gender": profile.gender,
+                "address": profile.address
+            }
+        }, status=status.HTTP_201_CREATED)
+
+    return Response({
+        "success": False,
+        "message": "Validation failed",
+        "data": serializer.errors
+    }, status=status.HTTP_400_BAD_REQUEST)
 
 
 # ============================================================
 # LIST CANDIDATE PROFILES
 # GET /api/candidate-profiles/
 # ============================================================
-@require_http_methods(["GET"])
+@api_view(["GET"])
 def candidate_profile_list(request):
-    profiles = list(
-        CandidateProfile.objects.values(
-            "candidate_id", "user_id", "date_of_birth",
-            "gender", "address", "created_at",
-        )
+
+    profiles = CandidateProfile.objects.all()
+
+    serializer = CandidateProfileSerializer(
+        profiles,
+        many=True
     )
-    return success_response(profiles, message="Candidate profiles fetched")
+
+    return Response({
+        "success": True,
+        "message": "Candidate profiles fetched",
+        "data": serializer.data
+    }, status=status.HTTP_200_OK)
 
 
 # ============================================================
 # GET ONE CANDIDATE PROFILE
 # GET /api/candidate-profiles/<candidate_id>/
 # ============================================================
-@require_http_methods(["GET"])
+@api_view(["GET"])
 def candidate_profile_detail(request, candidate_id):
-    try:
-        profile = CandidateProfile.objects.select_related("user").get(pk=candidate_id)
-    except CandidateProfile.DoesNotExist:
-        return error_response("Candidate profile not found", status=404)
 
-    return success_response({
-        "candidate_id": profile.candidate_id,
-        "user_id": profile.user.user_id,
-        "full_name": profile.user.full_name,
-        "email": profile.user.email,
-        "phone_no": profile.user.phone_no,
-        "date_of_birth": profile.date_of_birth,
-        "gender": profile.gender,
-        "address": profile.address,
-        "created_at": profile.created_at,
-    }, message="Candidate profile fetched")
+    try:
+        profile = CandidateProfile.objects.select_related("user").get(
+            pk=candidate_id
+        )
+
+    except CandidateProfile.DoesNotExist:
+        return Response({
+            "success": False,
+            "message": "Candidate profile not found",
+            "data": None
+        }, status=status.HTTP_404_NOT_FOUND)
+
+    return Response({
+        "success": True,
+        "message": "Candidate profile fetched",
+        "data": {
+            "candidate_id": profile.candidate_id,
+            "user_id": profile.user.user_id,
+            "full_name": profile.user.full_name,
+            "email": profile.user.email,
+            "phone_no": profile.user.phone_no,
+            "date_of_birth": profile.date_of_birth,
+            "gender": profile.gender,
+            "address": profile.address,
+            "created_at": profile.created_at
+        }
+    }, status=status.HTTP_200_OK)
 
 
 # ============================================================
 # UPDATE CANDIDATE PROFILE
 # PUT /api/candidate-profiles/<candidate_id>/update/
 # ============================================================
-@csrf_exempt
-@require_http_methods(["PUT", "PATCH"])
+@api_view(["PUT", "PATCH"])
 def candidate_profile_update(request, candidate_id):
+
     try:
         profile = CandidateProfile.objects.get(pk=candidate_id)
+
     except CandidateProfile.DoesNotExist:
-        return error_response("Candidate profile not found", status=404)
+        return Response({
+            "success": False,
+            "message": "Candidate profile not found",
+            "data": None
+        }, status=status.HTTP_404_NOT_FOUND)
 
-    data, err = parse_json(request)
-    if err:
-        return error_response(err, status=400)
-
-    if "date_of_birth" in data:
-        profile.date_of_birth = data["date_of_birth"]
-
-    if "gender" in data:
-        valid_genders = [g[0] for g in CandidateProfile.GENDER_CHOICES]
-        if data["gender"] and data["gender"] not in valid_genders:
-            return error_response(f"Invalid gender. Allowed: {valid_genders}", status=400)
-        profile.gender = data["gender"]
-
-    if "address" in data:
-        profile.address = data["address"]
-
-    profile.save()
-    return success_response(
-        {"candidate_id": profile.candidate_id},
-        message="Candidate profile updated",
+    serializer = CandidateProfileSerializer(
+        profile,
+        data=request.data,
+        partial=(request.method == "PATCH")
     )
+
+    if serializer.is_valid():
+        serializer.save()
+
+        return Response({
+            "success": True,
+            "message": "Candidate profile updated",
+            "data": {
+                "candidate_id": profile.candidate_id
+            }
+        }, status=status.HTTP_200_OK)
+
+    return Response({
+        "success": False,
+        "message": "Validation failed",
+        "data": serializer.errors
+    }, status=status.HTTP_400_BAD_REQUEST)
 
 
 # ============================================================
 # DELETE CANDIDATE PROFILE
 # DELETE /api/candidate-profiles/<candidate_id>/delete/
 # ============================================================
-@csrf_exempt
-@require_http_methods(["DELETE"])
+@api_view(["DELETE"])
 def candidate_profile_delete(request, candidate_id):
+
     try:
         profile = CandidateProfile.objects.get(pk=candidate_id)
+
     except CandidateProfile.DoesNotExist:
-        return error_response("Candidate profile not found", status=404)
+        return Response({
+            "success": False,
+            "message": "Candidate profile not found",
+            "data": None
+        }, status=status.HTTP_404_NOT_FOUND)
 
     profile.delete()
-    return success_response(message="Candidate profile deleted")
+
+    return Response({
+        "success": True,
+        "message": "Candidate profile deleted",
+        "data": None
+    }, status=status.HTTP_200_OK)

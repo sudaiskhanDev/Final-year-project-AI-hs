@@ -1,101 +1,108 @@
-from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_http_methods
-from django.contrib.auth.hashers import make_password
+
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+from rest_framework import status
 
 from apps.accounts.models import User
-from utils.response import success_response, error_response
-from utils.validators import parse_json
+from apps.accounts.serializers.user_serializers import UserSerializer
 
 
 # ============================================================
 # LIST ALL USERS
 # GET /api/users/
 # ============================================================
-@require_http_methods(["GET"])
+@api_view(["GET"])
 def user_list(request):
-    users = list(
-        User.objects.values(
-            "user_id", "full_name", "email", "phone_no",
-            "role", "is_active", "created_at",
-        )
-    )
-    return success_response(users, message="Users fetched")
+    users = User.objects.all()
+    serializer = UserSerializer(users, many=True)
+
+    return Response({
+        "success": True,
+        "message": "Users fetched",
+        "data": serializer.data
+    }, status=status.HTTP_200_OK)
 
 
 # ============================================================
 # GET ONE USER
 # GET /api/users/<user_id>/
 # ============================================================
-@require_http_methods(["GET"])
+@api_view(["GET"])
 def user_detail(request, user_id):
     try:
         user = User.objects.get(pk=user_id)
     except User.DoesNotExist:
-        return error_response("User not found", status=404)
+        return Response({
+            "success": False,
+            "message": "User not found",
+            "data": None
+        }, status=status.HTTP_404_NOT_FOUND)
 
-    return success_response({
-        "user_id": user.user_id,
-        "full_name": user.full_name,
-        "email": user.email,
-        "phone_no": user.phone_no,
-        "role": user.role,
-        "is_active": user.is_active,
-        "created_at": user.created_at,
-    }, message="User fetched")
+    serializer = UserSerializer(user)
+
+    return Response({
+        "success": True,
+        "message": "User fetched",
+        "data": serializer.data
+    }, status=status.HTTP_200_OK)
 
 
 # ============================================================
 # UPDATE USER
-# PUT /api/users/<user_id>/
+# PUT / PATCH /api/users/<user_id>/
 # ============================================================
-@csrf_exempt
-@require_http_methods(["PUT", "PATCH"])
+@api_view(["PUT", "PATCH"])
 def user_update(request, user_id):
     try:
         user = User.objects.get(pk=user_id)
     except User.DoesNotExist:
-        return error_response("User not found", status=404)
+        return Response({
+            "success": False,
+            "message": "User not found",
+            "data": None
+        }, status=status.HTTP_404_NOT_FOUND)
 
-    data, err = parse_json(request)
-    if err:
-        return error_response(err, status=400)
+    serializer = UserSerializer(
+        user,
+        data=request.data,
+        partial=(request.method == "PATCH")
+    )
 
-    # Email uniqueness (agar change ho raha ho)
-    new_email = data.get("email")
-    if new_email and new_email != user.email:
-        if User.objects.filter(email=new_email).exists():
-            return error_response("Email already in use", status=409)
-        user.email = new_email
+    if serializer.is_valid():
+        serializer.save()
 
-    if "full_name" in data:
-        user.full_name = data["full_name"]
-    if "phone_no" in data:
-        user.phone_no = data["phone_no"]
+        return Response({
+            "success": True,
+            "message": "User updated",
+            "data": {"user_id": user.user_id}
+        }, status=status.HTTP_200_OK)
 
-    if "role" in data:
-        valid_roles = [r[0] for r in User.ROLE_CHOICES]
-        if data["role"] not in valid_roles:
-            return error_response(f"Invalid role. Allowed: {valid_roles}", status=400)
-        user.role = data["role"]
-
-    if "password" in data and data["password"]:
-        user.password = make_password(data["password"])
-
-    user.save()
-    return success_response({"user_id": user.user_id}, message="User updated")
+    return Response({
+        "success": False,
+        "message": "Validation failed",
+        "data": serializer.errors
+    }, status=status.HTTP_400_BAD_REQUEST)
 
 
 # ============================================================
 # DELETE USER
 # DELETE /api/users/<user_id>/
 # ============================================================
-@csrf_exempt
-@require_http_methods(["DELETE"])
+@api_view(["DELETE"])
 def user_delete(request, user_id):
     try:
         user = User.objects.get(pk=user_id)
     except User.DoesNotExist:
-        return error_response("User not found", status=404)
+        return Response({
+            "success": False,
+            "message": "User not found",
+            "data": None
+        }, status=status.HTTP_404_NOT_FOUND)
 
     user.delete()
-    return success_response(message="User deleted")
+
+    return Response({
+        "success": True,
+        "message": "User deleted",
+        "data": None
+    }, status=status.HTTP_200_OK)

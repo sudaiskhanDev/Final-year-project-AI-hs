@@ -1,0 +1,838 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JobNest Admin Dashboard</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f1f5f9;
+            padding: 25px;
+            color: #1e293b;
+        }
+
+        .container { max-width: 1000px; margin: auto; }
+        h1 { margin-bottom: 8px; }
+        h2 { font-size: 19px; margin-bottom: 16px; }
+        .subtitle { color: #64748b; margin-bottom: 25px; }
+
+        .card {
+            background: white;
+            padding: 22px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin: 12px 0 7px;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            outline: none;
+        }
+
+        textarea { min-height: 75px; resize: vertical; }
+        input:focus, textarea:focus { border-color: #2563eb; }
+
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        button {
+            padding: 11px 18px;
+            border: none;
+            border-radius: 6px;
+            color: white;
+            cursor: pointer;
+            margin-top: 15px;
+            margin-right: 7px;
+            font-weight: 600;
+        }
+
+        .primary { background: #2563eb; }
+        .success { background: #16a34a; }
+        .warning { background: #d97706; }
+        .danger { background: #dc2626; }
+
+        .status {
+            padding: 12px;
+            border-radius: 6px;
+            background: #f1f5f9;
+            margin-top: 12px;
+            font-size: 14px;
+        }
+
+        .hint {
+            font-size: 13px;
+            color: #64748b;
+            margin-top: 7px;
+        }
+
+        .section-title {
+            margin: 28px 0 14px;
+            padding-bottom: 9px;
+            border-bottom: 2px solid #cbd5e1;
+        }
+
+        pre {
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 18px;
+            border-radius: 8px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+            min-height: 100px;
+            margin-top: 15px;
+        }
+
+        .hidden { display: none; }
+
+        @media(max-width: 650px) {
+            body { padding: 15px; }
+            .row { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>JobNest Admin Dashboard</h1>
+    <p class="subtitle">
+        Admin Authentication, HR Profile & Candidate Profile CRUD Testing
+    </p>
+
+    <!-- API CONFIGURATION -->
+    <div class="card">
+        <h2>API Configuration</h2>
+
+        <label>Backend API Base URL</label>
+        <input type="text" id="apiUrl"
+               value="http://127.0.0.1:8000">
+    </div>
+
+    <!-- ADMIN LOGIN -->
+    <div class="card" id="loginSection">
+        <h2>1. Admin Login</h2>
+
+        <label>Email</label>
+        <input type="email" id="email"
+               value="admin@jobnest.com">
+
+        <label>Password</label>
+        <input type="password" id="password"
+               value="Admin@12345">
+
+        <button class="primary" onclick="adminLogin()">
+            Login as Admin
+        </button>
+    </div>
+
+    <!-- ADMIN SESSION -->
+    <div class="card hidden" id="sessionSection">
+        <h2>Admin Session</h2>
+
+        <div class="status" id="sessionInfo"></div>
+
+        <button class="danger" onclick="adminLogout()">
+            Logout
+        </button>
+    </div>
+
+    <div id="crudSection" class="hidden">
+
+        <!-- ================================= -->
+        <!-- HR PROFILE CRUD -->
+        <!-- ================================= -->
+
+        <h2 class="section-title">HR Profile APIs</h2>
+
+        <!-- CREATE HR -->
+        <div class="card">
+            <h2>2. Create HR Profile</h2>
+
+            <label>HR User ID</label>
+            <input type="number" id="createUserId">
+
+            <div class="row">
+                <div>
+                    <label>Department</label>
+                    <input type="text" id="createDepartment">
+                </div>
+
+                <div>
+                    <label>Designation</label>
+                    <input type="text" id="createDesignation">
+                </div>
+            </div>
+
+            <button class="success" onclick="createHRProfile()">
+                Create HR Profile
+            </button>
+        </div>
+
+        <!-- LIST HR -->
+        <div class="card">
+            <h2>3. Get All HR Profiles</h2>
+
+            <button class="primary" onclick="getHRProfiles()">
+                Fetch All HR Profiles
+            </button>
+        </div>
+
+        <!-- DETAIL HR -->
+        <div class="card">
+            <h2>4. Get Single HR Profile</h2>
+
+            <label>HR Profile ID</label>
+            <input type="number" id="detailHRId">
+
+            <button class="primary" onclick="getHRProfileDetail()">
+                Get HR Profile
+            </button>
+        </div>
+
+        <!-- UPDATE HR -->
+        <div class="card">
+            <h2>5. Update HR Profile</h2>
+
+            <label>HR Profile ID</label>
+            <input type="number" id="updateHRId">
+
+            <div class="row">
+                <div>
+                    <label>Department</label>
+                    <input type="text" id="updateDepartment">
+                </div>
+
+                <div>
+                    <label>Designation</label>
+                    <input type="text" id="updateDesignation">
+                </div>
+            </div>
+
+            <button class="warning" onclick="updateHRProfile()">
+                Update HR Profile
+            </button>
+        </div>
+
+        <!-- DELETE HR -->
+        <div class="card">
+            <h2>6. Delete HR Profile</h2>
+
+            <label>HR Profile ID</label>
+            <input type="number" id="deleteHRId">
+
+            <button class="danger" onclick="deleteHRProfile()">
+                Delete HR Profile
+            </button>
+        </div>
+
+
+        <!-- ================================= -->
+        <!-- CANDIDATE PROFILE CRUD -->
+        <!-- ================================= -->
+
+        <h2 class="section-title">Candidate Profile APIs</h2>
+
+        <!-- CREATE CANDIDATE -->
+        <div class="card">
+            <h2>7. Create Candidate Profile</h2>
+
+            <label>Candidate User ID</label>
+            <input type="number" id="candidateCreateUserId">
+
+            <div class="row">
+                <div>
+                    <label>Date of Birth</label>
+                    <input type="date" id="candidateCreateDob">
+                </div>
+
+                <div>
+                    <label>Gender</label>
+                    <input type="text" id="candidateCreateGender"
+                           placeholder="Enter exact GENDER_CHOICES value">
+                </div>
+            </div>
+
+            <label>Address</label>
+            <textarea id="candidateCreateAddress"
+                      placeholder="Enter candidate address"></textarea>
+
+            <p class="hint">
+                User ID required hai. Agar signal ne profile pehle hi
+                create kar diya hai to 409 Conflict expected hai.
+            </p>
+
+            <button class="success" onclick="createCandidateProfile()">
+                Create Candidate Profile
+            </button>
+        </div>
+
+        <!-- LIST CANDIDATE -->
+        <div class="card">
+            <h2>8. Get All Candidate Profiles</h2>
+
+            <button class="primary" onclick="getCandidateProfiles()">
+                Fetch All Candidate Profiles
+            </button>
+        </div>
+
+        <!-- DETAIL CANDIDATE -->
+        <div class="card">
+            <h2>9. Get Single Candidate Profile</h2>
+
+            <label>Candidate Profile ID</label>
+            <input type="number" id="candidateDetailId">
+
+            <button class="primary"
+                    onclick="getCandidateProfileDetail()">
+                Get Candidate Profile
+            </button>
+        </div>
+
+        <!-- UPDATE CANDIDATE -->
+        <div class="card">
+            <h2>10. Update Candidate Profile</h2>
+
+            <label>Candidate Profile ID</label>
+            <input type="number" id="candidateUpdateId">
+
+            <div class="row">
+                <div>
+                    <label>Date of Birth</label>
+                    <input type="date" id="candidateUpdateDob">
+                </div>
+
+                <div>
+                    <label>Gender</label>
+                    <input type="text" id="candidateUpdateGender"
+                           placeholder="New gender value">
+                </div>
+            </div>
+
+            <label>Address</label>
+            <textarea id="candidateUpdateAddress"
+                      placeholder="New address"></textarea>
+
+            <p class="hint">
+                PATCH request: Sirf filled fields update hongi.
+            </p>
+
+            <button class="warning"
+                    onclick="updateCandidateProfile()">
+                Update Candidate Profile
+            </button>
+        </div>
+
+        <!-- DELETE CANDIDATE -->
+        <div class="card">
+            <h2>11. Delete Candidate Profile</h2>
+
+            <label>Candidate Profile ID</label>
+            <input type="number" id="candidateDeleteId">
+
+            <p class="hint">
+                Sirf Candidate Profile delete hoga, User account nahi.
+            </p>
+
+            <button class="danger"
+                    onclick="deleteCandidateProfile()">
+                Delete Candidate Profile
+            </button>
+        </div>
+
+    </div>
+
+    <!-- API RESPONSE -->
+    <div class="card">
+        <h2>API Response</h2>
+        <pre id="response">Waiting for API request...</pre>
+    </div>
+
+</div>
+
+
+<script>
+
+// ============================================
+// CONFIGURATION & AUTHENTICATION
+// ============================================
+
+const API_BASE_URL = () =>
+    document.getElementById("apiUrl")
+        .value.trim().replace(/\/+$/, "");
+
+let accessToken = localStorage.getItem("access_token") || "";
+let currentUser = null;
+
+
+function showResponse(data) {
+    document.getElementById("response").textContent =
+        typeof data === "string"
+            ? data
+            : JSON.stringify(data, null, 4);
+}
+
+
+function updateDashboard() {
+
+    const loggedIn = Boolean(
+        accessToken &&
+        currentUser &&
+        currentUser.role === "admin"
+    );
+
+    document.getElementById("loginSection")
+        .classList.toggle("hidden", loggedIn);
+
+    document.getElementById("sessionSection")
+        .classList.toggle("hidden", !loggedIn);
+
+    document.getElementById("crudSection")
+        .classList.toggle("hidden", !loggedIn);
+
+    if (loggedIn) {
+        document.getElementById("sessionInfo").textContent =
+            `Logged in: ${currentUser.full_name}
+             (${currentUser.email}) | Role: ${currentUser.role}`;
+    }
+}
+
+
+// COMMON API REQUEST FUNCTION
+async function request(endpoint, options = {}, authenticated = false) {
+
+    const headers = {
+        "Content-Type": "application/json",
+        ...(options.headers || {})
+    };
+
+    if (authenticated && accessToken) {
+        headers.Authorization = `Bearer ${accessToken}`;
+    }
+
+    try {
+
+        const response = await fetch(
+            `${API_BASE_URL()}${endpoint}`,
+            {
+                ...options,
+                headers,
+                credentials: "include"
+            }
+        );
+
+        const raw = await response.text();
+
+        let data;
+
+        try {
+            data = raw ? JSON.parse(raw) : null;
+        } catch {
+            data = raw;
+        }
+
+        showResponse({
+            status: response.status,
+            statusText: response.statusText,
+            response: data
+        });
+
+        if (response.status === 401 && authenticated) {
+
+            accessToken = "";
+            currentUser = null;
+
+            localStorage.removeItem("access_token");
+            localStorage.removeItem("user_data");
+
+            updateDashboard();
+        }
+
+        return {
+            ok: response.ok,
+            status: response.status,
+            data
+        };
+
+    } catch (error) {
+
+        showResponse({
+            error: error.message,
+            message: "Backend connection failed. Check server and CORS."
+        });
+
+        return {
+            ok: false,
+            status: 0,
+            data: null
+        };
+    }
+}
+
+
+// ADMIN LOGIN
+async function adminLogin() {
+
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+
+    if (!email || !password) {
+        showResponse("Email and password are required.");
+        return;
+    }
+
+    const result = await request("/api/auth/login/", {
+        method: "POST",
+        body: JSON.stringify({ email, password })
+    });
+
+    if (!result.ok) return;
+
+    const user = result.data?.data?.user;
+    const token = result.data?.data?.access;
+
+    if (!user || !token) {
+        showResponse({
+            message: "Login response does not contain expected user/access fields.",
+            response: result.data
+        });
+        return;
+    }
+
+    if (user.role !== "admin") {
+        showResponse("Access denied: Only Admin can use this dashboard.");
+        return;
+    }
+
+    accessToken = token;
+    currentUser = user;
+
+    localStorage.setItem("access_token", token);
+    localStorage.setItem("user_data", JSON.stringify(user));
+
+    updateDashboard();
+
+    showResponse({
+        success: true,
+        message: "Admin login successful. Access token saved.",
+        user
+    });
+}
+
+
+// ADMIN LOGOUT
+async function adminLogout() {
+
+    const result = await request(
+        "/api/auth/logout/",
+        { method: "POST" },
+        true
+    );
+
+    accessToken = "";
+    currentUser = null;
+
+    localStorage.removeItem("access_token");
+    localStorage.removeItem("user_data");
+
+    updateDashboard();
+
+    if (result.ok) {
+        showResponse("Admin logged out successfully.");
+    }
+}
+
+
+// ============================================
+// HR PROFILE APIs
+// ============================================
+
+async function createHRProfile() {
+
+    const user_id = document.getElementById("createUserId").value;
+    const department = document.getElementById("createDepartment").value.trim();
+    const designation = document.getElementById("createDesignation").value.trim();
+
+    if (!user_id || !department || !designation) {
+        showResponse("Please fill all fields.");
+        return;
+    }
+
+    await request("/api/hr-profiles/create/", {
+        method: "POST",
+        body: JSON.stringify({
+            user_id: Number(user_id),
+            department,
+            designation
+        })
+    }, true);
+}
+
+
+async function getHRProfiles() {
+
+    await request("/api/hr-profiles/", {
+        method: "GET"
+    }, true);
+}
+
+
+async function getHRProfileDetail() {
+
+    const id = document.getElementById("detailHRId").value;
+
+    if (!id) {
+        showResponse("Please enter HR Profile ID.");
+        return;
+    }
+
+    await request(`/api/hr-profiles/${id}/`, {
+        method: "GET"
+    }, true);
+}
+
+
+async function updateHRProfile() {
+
+    const id = document.getElementById("updateHRId").value;
+    const department = document.getElementById("updateDepartment").value.trim();
+    const designation = document.getElementById("updateDesignation").value.trim();
+
+    if (!id) {
+        showResponse("Please enter HR Profile ID.");
+        return;
+    }
+
+    const payload = {};
+
+    if (department) payload.department = department;
+    if (designation) payload.designation = designation;
+
+    if (!Object.keys(payload).length) {
+        showResponse("Enter at least one field to update.");
+        return;
+    }
+
+    await request(`/api/hr-profiles/${id}/update/`, {
+        method: "PATCH",
+        body: JSON.stringify(payload)
+    }, true);
+}
+
+
+async function deleteHRProfile() {
+
+    const id = document.getElementById("deleteHRId").value;
+
+    if (!id) {
+        showResponse("Please enter HR Profile ID.");
+        return;
+    }
+
+    if (!confirm(`Delete HR Profile ${id}? User account will remain.`)) {
+        return;
+    }
+
+    await request(`/api/hr-profiles/${id}/delete/`, {
+        method: "DELETE"
+    }, true);
+}
+
+
+// ============================================
+// CANDIDATE PROFILE APIs
+// ============================================
+
+
+// CREATE CANDIDATE PROFILE
+// POST /api/candidate-profiles/create/
+
+async function createCandidateProfile() {
+
+    const user_id =
+        document.getElementById("candidateCreateUserId").value;
+
+    const date_of_birth =
+        document.getElementById("candidateCreateDob").value;
+
+    const gender =
+        document.getElementById("candidateCreateGender").value.trim();
+
+    const address =
+        document.getElementById("candidateCreateAddress").value.trim();
+
+    if (!user_id) {
+        showResponse("Candidate User ID is required.");
+        return;
+    }
+
+    const payload = {
+        user_id: Number(user_id),
+        date_of_birth: date_of_birth || null,
+        gender: gender || null,
+        address: address
+    };
+
+    await request("/api/candidate-profiles/create/", {
+        method: "POST",
+        body: JSON.stringify(payload)
+    }, true);
+}
+
+
+// LIST CANDIDATE PROFILES
+// GET /api/candidate-profiles/
+
+async function getCandidateProfiles() {
+
+    await request("/api/candidate-profiles/", {
+        method: "GET"
+    }, true);
+}
+
+
+// GET SINGLE CANDIDATE PROFILE
+// GET /api/candidate-profiles/<candidate_id>/
+
+async function getCandidateProfileDetail() {
+
+    const id =
+        document.getElementById("candidateDetailId").value;
+
+    if (!id) {
+        showResponse("Please enter Candidate Profile ID.");
+        return;
+    }
+
+    await request(`/api/candidate-profiles/${id}/`, {
+        method: "GET"
+    }, true);
+}
+
+
+// UPDATE CANDIDATE PROFILE
+// PATCH /api/candidate-profiles/<candidate_id>/update/
+
+async function updateCandidateProfile() {
+
+    const id =
+        document.getElementById("candidateUpdateId").value;
+
+    const date_of_birth =
+        document.getElementById("candidateUpdateDob").value;
+
+    const gender =
+        document.getElementById("candidateUpdateGender").value.trim();
+
+    const address =
+        document.getElementById("candidateUpdateAddress").value.trim();
+
+    if (!id) {
+        showResponse("Please enter Candidate Profile ID.");
+        return;
+    }
+
+    const payload = {};
+
+    if (date_of_birth) {
+        payload.date_of_birth = date_of_birth;
+    }
+
+    if (gender) {
+        payload.gender = gender;
+    }
+
+    if (address) {
+        payload.address = address;
+    }
+
+    if (!Object.keys(payload).length) {
+        showResponse("Enter at least one field to update.");
+        return;
+    }
+
+    await request(`/api/candidate-profiles/${id}/update/`, {
+        method: "PATCH",
+        body: JSON.stringify(payload)
+    }, true);
+}
+
+
+// DELETE CANDIDATE PROFILE
+// DELETE /api/candidate-profiles/<candidate_id>/delete/
+
+async function deleteCandidateProfile() {
+
+    const id =
+        document.getElementById("candidateDeleteId").value;
+
+    if (!id) {
+        showResponse("Please enter Candidate Profile ID.");
+        return;
+    }
+
+    if (!confirm(`Delete Candidate Profile ${id}? User account will remain.`)) {
+        return;
+    }
+
+    await request(`/api/candidate-profiles/${id}/delete/`, {
+        method: "DELETE"
+    }, true);
+}
+
+
+// ============================================
+// RESTORE ADMIN SESSION
+// ============================================
+
+try {
+
+    const savedUser = localStorage.getItem("user_data");
+
+    if (accessToken && savedUser) {
+
+        currentUser = JSON.parse(savedUser);
+
+        if (currentUser.role !== "admin") {
+            accessToken = "";
+            currentUser = null;
+        }
+    }
+
+} catch {
+
+    accessToken = "";
+    currentUser = null;
+
+    localStorage.removeItem("access_token");
+    localStorage.removeItem("user_data");
+}
+
+updateDashboard();
+
+</script>
+
+</body>
+</html>

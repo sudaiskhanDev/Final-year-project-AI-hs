@@ -1,134 +1,190 @@
-from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_http_methods
+
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+from rest_framework import status
 
 from apps.accounts.models import User, HRProfile
-from utils.response import success_response, error_response
-from utils.validators import parse_json, require_fields
-# from utils.decorators import admin_required_json, login_required_json   # ← testing ke liye comment
+from apps.accounts.serializers.hr_profile_serializers import HRProfileSerializer
 
 
 # ============================================================
 # CREATE HR PROFILE
 # POST /api/hr-profiles/create/
 # ============================================================
-@csrf_exempt
-@require_http_methods(["POST"])
+@api_view(["POST"])
 def hr_profile_create(request):
-    data, err = parse_json(request)
-    if err:
-        return error_response(err, status=400)
 
-    err = require_fields(data, ["user_id", "department", "designation"])
-    if err:
-        return error_response(err, status=400)
+    user_id = request.data.get("user_id")
+
+    if not user_id:
+        return Response({
+            "success": False,
+            "message": "user_id is required",
+            "data": None
+        }, status=status.HTTP_400_BAD_REQUEST)
 
     try:
-        user = User.objects.get(pk=data["user_id"])
+        user = User.objects.get(pk=user_id)
     except User.DoesNotExist:
-        return error_response("User not found", status=404)
+        return Response({
+            "success": False,
+            "message": "User not found",
+            "data": None
+        }, status=status.HTTP_404_NOT_FOUND)
 
     if user.role != "hr":
-        return error_response(
-            f"User role must be 'hr' to create HR profile (current: {user.role})",
-            status=400,
-        )
+        return Response({
+            "success": False,
+            "message": f"User role must be 'hr' to create HR profile (current: {user.role})",
+            "data": None
+        }, status=status.HTTP_400_BAD_REQUEST)
 
     if HRProfile.objects.filter(user=user).exists():
-        return error_response("HR profile already exists for this user", status=409)
+        return Response({
+            "success": False,
+            "message": "HR profile already exists for this user",
+            "data": None
+        }, status=status.HTTP_409_CONFLICT)
 
-    profile = HRProfile.objects.create(
-        user=user,
-        department=data["department"],
-        designation=data["designation"],
-    )
+    serializer = HRProfileSerializer(data={
+        "user": user.user_id,
+        "department": request.data.get("department"),
+        "designation": request.data.get("designation")
+    })
 
-    return success_response(
-        {
-            "hr_id": profile.hr_id,
-            "user_id": profile.user.user_id,
-            "department": profile.department,
-            "designation": profile.designation,
-        },
-        message="HR profile created",
-        status=201,
-    )
+    if serializer.is_valid():
+        profile = serializer.save()
+
+        return Response({
+            "success": True,
+            "message": "HR profile created",
+            "data": {
+                "hr_id": profile.hr_id,
+                "user_id": profile.user.user_id,
+                "department": profile.department,
+                "designation": profile.designation
+            }
+        }, status=status.HTTP_201_CREATED)
+
+    return Response({
+        "success": False,
+        "message": "Validation failed",
+        "data": serializer.errors
+    }, status=status.HTTP_400_BAD_REQUEST)
 
 
 # ============================================================
 # LIST HR PROFILES
 # GET /api/hr-profiles/
 # ============================================================
-@require_http_methods(["GET"])
+@api_view(["GET"])
 def hr_profile_list(request):
-    profiles = list(
-        HRProfile.objects.values(
-            "hr_id", "user_id", "department", "designation", "created_at",
-        )
-    )
-    return success_response(profiles, message="HR profiles fetched")
+
+    profiles = HRProfile.objects.all()
+
+    serializer = HRProfileSerializer(profiles, many=True)
+
+    return Response({
+        "success": True,
+        "message": "HR profiles fetched",
+        "data": serializer.data
+    }, status=status.HTTP_200_OK)
 
 
 # ============================================================
 # GET ONE HR PROFILE
 # GET /api/hr-profiles/<hr_id>/
 # ============================================================
-@require_http_methods(["GET"])
+@api_view(["GET"])
 def hr_profile_detail(request, hr_id):
+
     try:
         profile = HRProfile.objects.select_related("user").get(pk=hr_id)
-    except HRProfile.DoesNotExist:
-        return error_response("HR profile not found", status=404)
 
-    return success_response({
-        "hr_id": profile.hr_id,
-        "user_id": profile.user.user_id,
-        "full_name": profile.user.full_name,
-        "email": profile.user.email,
-        "department": profile.department,
-        "designation": profile.designation,
-        "created_at": profile.created_at,
-    }, message="HR profile fetched")
+    except HRProfile.DoesNotExist:
+        return Response({
+            "success": False,
+            "message": "HR profile not found",
+            "data": None
+        }, status=status.HTTP_404_NOT_FOUND)
+
+    return Response({
+        "success": True,
+        "message": "HR profile fetched",
+        "data": {
+            "hr_id": profile.hr_id,
+            "user_id": profile.user.user_id,
+            "full_name": profile.user.full_name,
+            "email": profile.user.email,
+            "department": profile.department,
+            "designation": profile.designation,
+            "created_at": profile.created_at
+        }
+    }, status=status.HTTP_200_OK)
 
 
 # ============================================================
 # UPDATE HR PROFILE
 # PUT /api/hr-profiles/<hr_id>/update/
 # ============================================================
-@csrf_exempt
-@require_http_methods(["PUT", "PATCH"])
+@api_view(["PUT", "PATCH"])
 def hr_profile_update(request, hr_id):
+
     try:
         profile = HRProfile.objects.get(pk=hr_id)
+
     except HRProfile.DoesNotExist:
-        return error_response("HR profile not found", status=404)
+        return Response({
+            "success": False,
+            "message": "HR profile not found",
+            "data": None
+        }, status=status.HTTP_404_NOT_FOUND)
 
-    data, err = parse_json(request)
-    if err:
-        return error_response(err, status=400)
-
-    if "department" in data:
-        profile.department = data["department"]
-    if "designation" in data:
-        profile.designation = data["designation"]
-
-    profile.save()
-    return success_response(
-        {"hr_id": profile.hr_id},
-        message="HR profile updated",
+    serializer = HRProfileSerializer(
+        profile,
+        data=request.data,
+        partial=(request.method == "PATCH")
     )
+
+    if serializer.is_valid():
+        serializer.save()
+
+        return Response({
+            "success": True,
+            "message": "HR profile updated",
+            "data": {
+                "hr_id": profile.hr_id
+            }
+        }, status=status.HTTP_200_OK)
+
+    return Response({
+        "success": False,
+        "message": "Validation failed",
+        "data": serializer.errors
+    }, status=status.HTTP_400_BAD_REQUEST)
 
 
 # ============================================================
 # DELETE HR PROFILE
 # DELETE /api/hr-profiles/<hr_id>/delete/
 # ============================================================
-@csrf_exempt
-@require_http_methods(["DELETE"])
+@api_view(["DELETE"])
 def hr_profile_delete(request, hr_id):
+
     try:
         profile = HRProfile.objects.get(pk=hr_id)
+
     except HRProfile.DoesNotExist:
-        return error_response("HR profile not found", status=404)
+        return Response({
+            "success": False,
+            "message": "HR profile not found",
+            "data": None
+        }, status=status.HTTP_404_NOT_FOUND)
 
     profile.delete()
-    return success_response(message="HR profile deleted")
+
+    return Response({
+        "success": True,
+        "message": "HR profile deleted",
+        "data": None
+    }, status=status.HTTP_200_OK)
