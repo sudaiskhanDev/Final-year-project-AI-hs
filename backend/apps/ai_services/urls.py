@@ -13,4 +13,4 @@ urlpatterns = [
     path("parse-cv/", parse_cv_view, name="ai-parse-cv"),
     path("parse-cv/<int:resume_id>/", parse_cv_by_resume_id_view, name="ai-parse-cv-by-id"),
     path("score-answer/", score_answer_view, name="ai-score-answer"),
-   ]
+]
