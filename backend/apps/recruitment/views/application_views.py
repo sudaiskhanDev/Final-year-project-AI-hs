@@ -1,169 +1,204 @@
-from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_http_methods
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+from rest_framework import status
+from django.shortcuts import get_object_or_404
 
 from apps.accounts.models import CandidateProfile
 from apps.candidates.models import Resume
 from apps.recruitment.models import Job, Application
-from utils.response import success_response, error_response
-from utils.validators import parse_json, require_fields
+from apps.recruitment.serializers.application_serializers import (
+    ApplicationSerializer,
+)
 
 
-# ============================================================
 # CREATE APPLICATION
-# POST /api/applications/create/
-# Body: { candidate_id, job_id, resume_id? }
-# ============================================================
-@csrf_exempt
-@require_http_methods(["POST"])
+@api_view(["POST"])
 def application_create(request):
-    data, err = parse_json(request)
-    if err:
-        return error_response(err, status=400)
 
-    err = require_fields(data, ["candidate_id", "job_id"])
-    if err:
-        return error_response(err, status=400)
+    candidate_id = request.data.get("candidate_id")
+    job_id = request.data.get("job_id")
 
-    try:
-        candidate = CandidateProfile.objects.get(pk=data["candidate_id"])
-    except CandidateProfile.DoesNotExist:
-        return error_response("Candidate profile not found", status=404)
+    if not candidate_id or not job_id:
+        return Response({
+            "success": False,
+            "message": "candidate_id and job_id are required",
+            "data": None,
+        }, status=status.HTTP_400_BAD_REQUEST)
 
     try:
-        job = Job.objects.get(pk=data["job_id"])
-    except Job.DoesNotExist:
-        return error_response("Job not found", status=404)
+        candidate = CandidateProfile.objects.get(pk=candidate_id)
+    except (CandidateProfile.DoesNotExist, ValueError, TypeError):
+        return Response({
+            "success": False,
+            "message": "Candidate profile not found",
+            "data": None,
+        }, status=status.HTTP_404_NOT_FOUND)
 
+    try:
+        job = Job.objects.get(pk=job_id)
+    except (Job.DoesNotExist, ValueError, TypeError):
+        return Response({
+            "success": False,
+            "message": "Job not found",
+            "data": None,
+        }, status=status.HTTP_404_NOT_FOUND)
+
+    resume_id = request.data.get("resume_id")
     resume = None
-    if data.get("resume_id"):
+
+    if resume_id:
         try:
-            resume = Resume.objects.get(pk=data["resume_id"])
-        except Resume.DoesNotExist:
-            return error_response("Resume not found", status=404)
-        # Resume candidate ka hona chahiye
-        if resume.candidate != candidate:
-            return error_response("Resume does not belong to this candidate", status=400)
+            resume = Resume.objects.get(pk=resume_id)
+        except (Resume.DoesNotExist, ValueError, TypeError):
+            return Response({
+                "success": False,
+                "message": "Resume not found",
+                "data": None,
+            }, status=status.HTTP_404_NOT_FOUND)
 
+        if resume.candidate_id != candidate.candidate_id:
+            return Response({
+                "success": False,
+                "message": "Resume does not belong to this candidate",
+                "data": None,
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+    # Duplicate application check
     if Application.objects.filter(candidate=candidate, job=job).exists():
-        return error_response("You have already applied for this job", status=409)
+        return Response({
+            "success": False,
+            "message": "You have already applied for this job",
+            "data": None,
+        }, status=status.HTTP_409_CONFLICT)
 
-    application = Application.objects.create(
-        candidate=candidate,
-        job=job,
-        resume=resume,
+    serializer = ApplicationSerializer(
+        data=request.data,
+        context={"request": request},
     )
 
-    return success_response(
-        {
-            "application_id": application.application_id,
-            "candidate_id": application.candidate.candidate_id,
-            "job_id": application.job.job_id,
-            "resume_id": application.resume.resume_id if application.resume else None,
-            "application_status": application.application_status,
-            "applied_at": application.applied_at,
-        },
-        message="Application submitted",
-        status=201,
-    )
+    if serializer.is_valid():
+        serializer.save(candidate=candidate, job=job, resume=resume)
+
+        return Response({
+            "success": True,
+            "message": "Application submitted",
+            "data": serializer.data,
+        }, status=status.HTTP_201_CREATED)
+
+    return Response({
+        "success": False,
+        "message": "Validation failed",
+        "data": serializer.errors,
+    }, status=status.HTTP_400_BAD_REQUEST)
 
 
-# ============================================================
 # LIST APPLICATIONS
-# GET /api/applications/
-# ============================================================
-@require_http_methods(["GET"])
+@api_view(["GET"])
 def application_list(request):
-    items = list(
-        Application.objects.select_related("candidate", "job", "resume").values(
-            "application_id",
-            "candidate_id",
-            "job_id",
-            "resume_id",
-            "application_status",
-            "applied_at",
-        )
-    )
-    return success_response(items, message="Applications fetched")
+
+    items = Application.objects.select_related(
+        "candidate",
+        "candidate__user",
+        "job",
+        "resume",
+    ).all()
+
+    serializer = ApplicationSerializer(items, many=True)
+
+    return Response({
+        "success": True,
+        "message": "Applications fetched",
+        "data": serializer.data,
+    }, status=status.HTTP_200_OK)
 
 
-# ============================================================
-# GET ONE APPLICATION
-# GET /api/applications/<application_id>/
-# ============================================================
-@require_http_methods(["GET"])
+# APPLICATION DETAIL
+@api_view(["GET"])
 def application_detail(request, application_id):
-    try:
-        app = Application.objects.select_related("candidate__user", "job", "resume").get(pk=application_id)
-    except Application.DoesNotExist:
-        return error_response("Application not found", status=404)
 
-    return success_response({
-        "application_id": app.application_id,
-        "candidate_id": app.candidate.candidate_id,
-        "candidate_name": app.candidate.user.full_name,
-        "candidate_email": app.candidate.user.email,
-        "job_id": app.job.job_id,
-        "job_title": app.job.job_title,
-        "resume_id": app.resume.resume_id if app.resume else None,
-        "resume_file": app.resume.file_name if app.resume else None,
-        "application_status": app.application_status,
-        "applied_at": app.applied_at,
-    }, message="Application fetched")
-
-
-# ============================================================
-# UPDATE APPLICATION
-# PUT /api/applications/<application_id>/update/
-# Body: { application_status?, resume_id? }
-# ============================================================
-@csrf_exempt
-@require_http_methods(["PUT", "PATCH"])
-def application_update(request, application_id):
-    try:
-        app = Application.objects.get(pk=application_id)
-    except Application.DoesNotExist:
-        return error_response("Application not found", status=404)
-
-    data, err = parse_json(request)
-    if err:
-        return error_response(err, status=400)
-
-    if "application_status" in data:
-        valid = [c[0] for c in Application.STATUS_CHOICES]
-        if data["application_status"] not in valid:
-            return error_response(f"Invalid status. Allowed: {valid}", status=400)
-        app.application_status = data["application_status"]
-
-    if "resume_id" in data:
-        if data["resume_id"]:
-            try:
-                resume = Resume.objects.get(pk=data["resume_id"])
-            except Resume.DoesNotExist:
-                return error_response("Resume not found", status=404)
-            if resume.candidate != app.candidate:
-                return error_response("Resume does not belong to this candidate", status=400)
-            app.resume = resume
-        else:
-            app.resume = None
-
-    app.save()
-    return success_response(
-        {"application_id": app.application_id},
-        message="Application updated",
+    item = get_object_or_404(
+        Application.objects.select_related(
+            "candidate",
+            "candidate__user",
+            "job",
+            "resume",
+        ),
+        pk=application_id,
     )
 
+    serializer = ApplicationSerializer(item)
 
-# ============================================================
+    return Response({
+        "success": True,
+        "message": "Application fetched",
+        "data": serializer.data,
+    }, status=status.HTTP_200_OK)
+
+
+# UPDATE APPLICATION
+@api_view(["PUT", "PATCH"])
+def application_update(request, application_id):
+
+    item = get_object_or_404(Application, pk=application_id)
+
+    data = request.data.copy()
+
+    # Legacy resume_id → serializer field resume
+    if "resume_id" in data:
+        data["resume"] = data.pop("resume_id") or None
+
+    # Validate resume ownership if provided
+    new_resume_id = data.get("resume")
+    if new_resume_id:
+        try:
+            new_resume = Resume.objects.get(pk=new_resume_id)
+        except (Resume.DoesNotExist, ValueError, TypeError):
+            return Response({
+                "success": False,
+                "message": "Resume not found",
+                "data": None,
+            }, status=status.HTTP_404_NOT_FOUND)
+
+        if new_resume.candidate_id != item.candidate_id:
+            return Response({
+                "success": False,
+                "message": "Resume does not belong to this candidate",
+                "data": None,
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+    serializer = ApplicationSerializer(
+        item,
+        data=data,
+        partial=True,
+        context={"request": request},
+    )
+
+    if serializer.is_valid():
+        serializer.save()
+
+        return Response({
+            "success": True,
+            "message": "Application updated",
+            "data": serializer.data,
+        }, status=status.HTTP_200_OK)
+
+    return Response({
+        "success": False,
+        "message": "Validation failed",
+        "data": serializer.errors,
+    }, status=status.HTTP_400_BAD_REQUEST)
+
+
 # DELETE APPLICATION
-# DELETE /api/applications/<application_id>/delete/
-# ============================================================
-@csrf_exempt
-@require_http_methods(["DELETE"])
+@api_view(["DELETE"])
 def application_delete(request, application_id):
-    try:
-        app = Application.objects.get(pk=application_id)
-    except Application.DoesNotExist:
-        return error_response("Application not found", status=404)
 
-    app.delete()
-    return success_response(message="Application deleted")
+    item = get_object_or_404(Application, pk=application_id)
+
+    item.delete()
+
+    return Response({
+        "success": True,
+        "message": "Application deleted",
+        "data": None,
+    }, status=status.HTTP_200_OK)

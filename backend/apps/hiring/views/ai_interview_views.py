@@ -1,200 +1,176 @@
 from django.utils import timezone
-from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_http_methods
+from django.shortcuts import get_object_or_404
+
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+from rest_framework import status
 
 from apps.recruitment.models import Application
 from apps.hiring.models import AIInterview
-from utils.response import success_response, error_response
-from utils.validators import parse_json, require_fields
+from apps.hiring.serializers.ai_interview_serializers import (
+    AIInterviewSerializer,
+)
 
 
 # ============================================================
 # CREATE AI INTERVIEW
 # POST /api/ai-interviews/create/
-# Body: { application_id, interview_mode?, interview_round?, video_path?, overall_score?, interview_status?, started_at?, completed_at? }
 # ============================================================
-@csrf_exempt
-@require_http_methods(["POST"])
+@api_view(["POST"])
 def ai_interview_create(request):
-    data, err = parse_json(request)
-    if err:
-        return error_response(err, status=400)
 
-    err = require_fields(data, ["application_id"])
-    if err:
-        return error_response(err, status=400)
+    application_id = request.data.get("application_id")
+
+    if not application_id:
+        return Response({
+            "success": False,
+            "message": "application_id is required",
+            "data": None,
+        }, status=status.HTTP_400_BAD_REQUEST)
 
     try:
-        application = Application.objects.get(pk=data["application_id"])
-    except Application.DoesNotExist:
-        return error_response("Application not found", status=404)
+        application = Application.objects.get(pk=application_id)
+    except (Application.DoesNotExist, ValueError, TypeError):
+        return Response({
+            "success": False,
+            "message": "Application not found",
+            "data": None,
+        }, status=status.HTTP_404_NOT_FOUND)
 
-    mode = data.get("interview_mode", "ai")
-    valid_modes = [c[0] for c in AIInterview.MODE_CHOICES]
-    if mode not in valid_modes:
-        return error_response(f"Invalid mode. Allowed: {valid_modes}", status=400)
+    data = request.data.copy()
+    # Legacy interview_mode / interview_status validation serializer handle karega
+    serializer = AIInterviewSerializer(data=data)
 
-    status_val = data.get("interview_status", "pending")
-    valid_statuses = [c[0] for c in AIInterview.STATUS_CHOICES]
-    if status_val not in valid_statuses:
-        return error_response(f"Invalid status. Allowed: {valid_statuses}", status=400)
+    if serializer.is_valid():
+        # Auto timestamps
+        validated = serializer.validated_data
+        status_val = validated.get("interview_status", "pending")
+        started_at = validated.get("started_at")
+        completed_at = validated.get("completed_at")
 
-    started_at = None
-    completed_at = None
-    if status_val == "in_progress" and not data.get("started_at"):
-        started_at = timezone.now()
-    elif data.get("started_at"):
-        started_at = data["started_at"]
+        if status_val == "in_progress" and not started_at:
+            started_at = timezone.now()
+        if status_val == "completed" and not completed_at:
+            completed_at = timezone.now()
 
-    if status_val == "completed" and not data.get("completed_at"):
-        completed_at = timezone.now()
-    elif data.get("completed_at"):
-        completed_at = data["completed_at"]
+        interview = serializer.save(
+            application=application,
+            started_at=started_at,
+            completed_at=completed_at,
+        )
 
-    interview = AIInterview.objects.create(
-        application=application,
-        interview_mode=mode,
-        interview_round=data.get("interview_round", "1st Round"),
-        video_path=data.get("video_path"),
-        overall_score=data.get("overall_score", 0),
-        interview_status=status_val,
-        started_at=started_at,
-        completed_at=completed_at,
-    )
+        return Response({
+            "success": True,
+            "message": "Interview created",
+            "data": AIInterviewSerializer(interview).data,
+        }, status=status.HTTP_201_CREATED)
 
-    return success_response(
-        {
-            "interview_id": interview.interview_id,
-            "application_id": interview.application.application_id,
-            "interview_mode": interview.interview_mode,
-            "interview_round": interview.interview_round,
-            "video_path": interview.video_path,
-            "overall_score": str(interview.overall_score),
-            "interview_status": interview.interview_status,
-            "started_at": interview.started_at,
-            "completed_at": interview.completed_at,
-        },
-        message="Interview created",
-        status=201,
-    )
+    return Response({
+        "success": False,
+        "message": "Validation failed",
+        "data": serializer.errors,
+    }, status=status.HTTP_400_BAD_REQUEST)
 
 
 # ============================================================
 # LIST AI INTERVIEWS
 # GET /api/ai-interviews/
 # ============================================================
-@require_http_methods(["GET"])
+@api_view(["GET"])
 def ai_interview_list(request):
-    items = list(
-        AIInterview.objects.select_related("application").values(
-            "interview_id",
-            "application_id",
-            "interview_mode",
-            "interview_round",
-            "video_path",
-            "overall_score",
-            "interview_status",
-            "started_at",
-            "completed_at",
-        )
-    )
-    for item in items:
-        item["overall_score"] = str(item["overall_score"])
-    return success_response(items, message="Interviews fetched")
+
+    items = AIInterview.objects.select_related(
+        "application",
+        "application__candidate",
+        "application__candidate__user",
+        "application__job",
+    ).all()
+
+    serializer = AIInterviewSerializer(items, many=True)
+
+    return Response({
+        "success": True,
+        "message": "Interviews fetched",
+        "data": serializer.data,
+    }, status=status.HTTP_200_OK)
 
 
 # ============================================================
 # GET ONE AI INTERVIEW
 # GET /api/ai-interviews/<interview_id>/
 # ============================================================
-@require_http_methods(["GET"])
+@api_view(["GET"])
 def ai_interview_detail(request, interview_id):
-    try:
-        interview = AIInterview.objects.select_related(
+
+    interview = get_object_or_404(
+        AIInterview.objects.select_related(
             "application__candidate__user",
             "application__job",
-        ).get(pk=interview_id)
-    except AIInterview.DoesNotExist:
-        return error_response("Interview not found", status=404)
+        ),
+        pk=interview_id,
+    )
 
-    return success_response({
-        "interview_id": interview.interview_id,
-        "application_id": interview.application.application_id,
-        "candidate_name": interview.application.candidate.user.full_name,
-        "job_title": interview.application.job.job_title,
-        "interview_mode": interview.interview_mode,
-        "interview_round": interview.interview_round,
-        "video_path": interview.video_path,
-        "overall_score": str(interview.overall_score),
-        "interview_status": interview.interview_status,
-        "started_at": interview.started_at,
-        "completed_at": interview.completed_at,
-    }, message="Interview fetched")
+    return Response({
+        "success": True,
+        "message": "Interview fetched",
+        "data": AIInterviewSerializer(interview).data,
+    }, status=status.HTTP_200_OK)
 
 
 # ============================================================
 # UPDATE AI INTERVIEW
-# PUT /api/ai-interviews/<interview_id>/update/
+# PUT / PATCH /api/ai-interviews/<interview_id>/update/
 # ============================================================
-@csrf_exempt
-@require_http_methods(["PUT", "PATCH"])
+@api_view(["PUT", "PATCH"])
 def ai_interview_update(request, interview_id):
-    try:
-        interview = AIInterview.objects.get(pk=interview_id)
-    except AIInterview.DoesNotExist:
-        return error_response("Interview not found", status=404)
 
-    data, err = parse_json(request)
-    if err:
-        return error_response(err, status=400)
+    interview = get_object_or_404(AIInterview, pk=interview_id)
 
-    if "interview_mode" in data:
-        valid = [c[0] for c in AIInterview.MODE_CHOICES]
-        if data["interview_mode"] not in valid:
-            return error_response(f"Invalid mode. Allowed: {valid}", status=400)
-        interview.interview_mode = data["interview_mode"]
+    serializer = AIInterviewSerializer(
+        interview,
+        data=request.data,
+        partial=True,
+    )
 
-    if "interview_round" in data:
-        interview.interview_round = data["interview_round"]
-    if "video_path" in data:
-        interview.video_path = data["video_path"]
-    if "overall_score" in data:
-        interview.overall_score = data["overall_score"]
+    if serializer.is_valid():
+        validated = serializer.validated_data
 
-    if "interview_status" in data:
-        valid = [c[0] for c in AIInterview.STATUS_CHOICES]
-        if data["interview_status"] not in valid:
-            return error_response(f"Invalid status. Allowed: {valid}", status=400)
-        interview.interview_status = data["interview_status"]
-        # Auto-set timestamps
-        if data["interview_status"] == "in_progress" and not interview.started_at:
+        # Auto-set timestamps on status change
+        status_val = validated.get("interview_status", interview.interview_status)
+
+        if status_val == "in_progress" and not interview.started_at:
             interview.started_at = timezone.now()
-        if data["interview_status"] == "completed" and not interview.completed_at:
+        if status_val == "completed" and not interview.completed_at:
             interview.completed_at = timezone.now()
 
-    if "started_at" in data:
-        interview.started_at = data["started_at"]
-    if "completed_at" in data:
-        interview.completed_at = data["completed_at"]
+        serializer.save()
 
-    interview.save()
-    return success_response(
-        {"interview_id": interview.interview_id},
-        message="Interview updated",
-    )
+        return Response({
+            "success": True,
+            "message": "Interview updated",
+            "data": {"interview_id": interview.interview_id},
+        }, status=status.HTTP_200_OK)
+
+    return Response({
+        "success": False,
+        "message": "Validation failed",
+        "data": serializer.errors,
+    }, status=status.HTTP_400_BAD_REQUEST)
 
 
 # ============================================================
 # DELETE AI INTERVIEW
 # DELETE /api/ai-interviews/<interview_id>/delete/
 # ============================================================
-@csrf_exempt
-@require_http_methods(["DELETE"])
+@api_view(["DELETE"])
 def ai_interview_delete(request, interview_id):
-    try:
-        interview = AIInterview.objects.get(pk=interview_id)
-    except AIInterview.DoesNotExist:
-        return error_response("Interview not found", status=404)
+
+    interview = get_object_or_404(AIInterview, pk=interview_id)
 
     interview.delete()
-    return success_response(message="Interview deleted")
+
+    return Response({
+        "success": True,
+        "message": "Interview deleted",
+        "data": None,
+    }, status=status.HTTP_200_OK)

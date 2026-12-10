@@ -1,444 +1,639 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>JobNest - Candidates API Tester</title>
-
+    <title>Hiring APIs Tester</title>
     <style>
-        * {
-            box-sizing: border-box;
-            font-family: Arial, sans-serif;
-        }
-
+        * { box-sizing: border-box; }
         body {
-            margin: 0;
-            padding: 25px;
-            background: #f1f5f9;
-            color: #1e293b;
-        }
-
-        .container {
-            max-width: 950px;
-            margin: auto;
-            background: white;
-            padding: 25px;
-            border-radius: 12px;
-            box-shadow: 0 4px 15px #00000012;
-        }
-
-        h1 {
-            text-align: center;
-            color: #1d4ed8;
-        }
-
-        .field {
-            margin-bottom: 16px;
-        }
-
-        label {
-            display: block;
-            margin-bottom: 7px;
-            font-weight: bold;
-        }
-
-        input, select, textarea {
-            width: 100%;
-            padding: 11px;
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            font-size: 14px;
-        }
-
-        textarea {
-            min-height: 180px;
-            resize: vertical;
-            font-family: monospace;
-        }
-
-        .row {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 15px;
-        }
-
-        button {
-            padding: 12px 22px;
-            border: none;
-            border-radius: 6px;
-            background: #2563eb;
-            color: white;
-            cursor: pointer;
-            font-weight: bold;
-        }
-
-        button:hover {
-            background: #1d4ed8;
-        }
-
-        .send-btn {
-            width: 100%;
-            margin-top: 10px;
-            font-size: 16px;
-        }
-
-        .response {
-            margin-top: 25px;
-            padding: 15px;
+            font-family: 'Segoe UI', Arial, sans-serif;
             background: #0f172a;
             color: #e2e8f0;
+            margin: 0;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 { color: #38bdf8; border-bottom: 2px solid #38bdf8; padding-bottom: 10px; }
+
+        .config-box {
+            background: #1e293b;
+            border: 1px solid #334155;
             border-radius: 8px;
-            overflow-x: auto;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        .config-box label { display: inline-block; margin-right: 10px; font-weight: 600; }
+        .config-box input {
+            background: #0f172a;
+            color: #e2e8f0;
+            border: 1px solid #475569;
+            border-radius: 4px;
+            padding: 6px 10px;
+            width: 350px;
         }
 
-        pre {
+        .tabs { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 20px; }
+        .tab {
+            background: #1e293b;
+            color: #cbd5e1;
+            border: 1px solid #334155;
+            padding: 10px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.15s;
+        }
+        .tab:hover { background: #334155; }
+        .tab.active { background: #0284c7; color: #fff; border-color: #0284c7; }
+
+        .panel { display: none; }
+        .panel.active { display: block; }
+
+        .card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 18px;
+            margin-bottom: 16px;
+        }
+        .card h3 { margin: 0 0 12px; color: #38bdf8; font-size: 15px; }
+        .card .method {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 700;
+            margin-right: 8px;
+            color: #fff;
+        }
+        .method.GET    { background: #059669; }
+        .method.POST   { background: #2563eb; }
+        .method.PUT    { background: #d97706; }
+        .method.PATCH  { background: #7c3aed; }
+        .method.DELETE { background: #dc2626; }
+
+        .card textarea {
+            width: 100%;
+            min-height: 80px;
+            background: #0f172a;
+            color: #e2e8f0;
+            border: 1px solid #475569;
+            border-radius: 4px;
+            padding: 10px;
+            font-family: 'Consolas', monospace;
+            font-size: 12px;
+            resize: vertical;
+            margin-bottom: 8px;
+        }
+        .card input[type="text"],
+        .card input[type="number"],
+        .card input[type="date"] {
+            background: #0f172a;
+            color: #e2e8f0;
+            border: 1px solid #475569;
+            border-radius: 4px;
+            padding: 8px 10px;
+            margin: 0 6px 6px 0;
+            width: 150px;
+        }
+
+        .btn {
+            background: #0284c7;
+            color: #fff;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 4px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .btn:hover { background: #0369a1; }
+        .btn.danger { background: #dc2626; }
+        .btn.danger:hover { background: #b91c1c; }
+
+        .response {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 4px;
+            padding: 10px;
+            margin-top: 10px;
+            font-family: 'Consolas', monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow: auto;
             white-space: pre-wrap;
             word-break: break-word;
         }
+        .response.ok    { border-color: #16a34a; }
+        .response.error { border-color: #dc2626; }
 
-        .status {
-            font-weight: bold;
-            margin-bottom: 10px;
-        }
-
-        .note {
-            color: #64748b;
+        .help {
+            background: #1e3a5f;
+            border-left: 3px solid #38bdf8;
+            padding: 10px 14px;
+            border-radius: 4px;
             font-size: 13px;
-        }
-
-        @media(max-width: 600px) {
-            .row {
-                grid-template-columns: 1fr;
-            }
+            margin-bottom: 15px;
+            color: #bae6fd;
         }
     </style>
 </head>
-
 <body>
-
 <div class="container">
 
-    <h1>JobNest Candidates API Tester</h1>
+    <h1>🚀 Hiring APIs Tester</h1>
 
-    <p class="note">
-        Test Candidate Experience, Skills, Qualifications,
-        Languages and Resume APIs.
-    </p>
-
-    <!-- API Base URL -->
-    <div class="field">
-        <label>API Base URL</label>
-        <input
-            type="text"
-            id="baseUrl"
-            value="http://127.0.0.1:8000/api"
-        >
+    <div class="config-box">
+        <label>Base URL:</label>
+        <input type="text" id="baseUrl" value="http://127.0.0.1:8000/api">
+        <br><br>
+        <label>Auth Token (optional):</label>
+        <input type="text" id="authToken" placeholder="Bearer token (agar lagaya hai toh)">
     </div>
 
-    <!-- Select Module -->
-    <div class="row">
+    <div class="help">
+        <strong>Testing ke liye:</strong> Abhi permission classes nahi lagayi, isliye token ki zaroorat nahi. Agar token chahiye toh upar daal do — automatically har request mein <code>Authorization</code> header add ho jayega.
+    </div>
 
-        <div class="field">
-            <label>Select Module</label>
+    <!-- TABS -->
+    <div class="tabs">
+        <div class="tab active" data-tab="aiInterviews">AI Interviews</div>
+        <div class="tab" data-tab="questions">Questions</div>
+        <div class="tab" data-tab="resumeMatchings">Resume Matchings</div>
+        <div class="tab" data-tab="videoAnalyses">Video Analyses</div>
+        <div class="tab" data-tab="hiringResults">Hiring Results</div>
+    </div>
 
-            <select id="module" onchange="updateEndpoint()">
-                <option value="experiences">Candidate Experience</option>
-                <option value="candidate-skills">Candidate Skills</option>
-                <option value="candidate-qualifications">
-                    Candidate Qualifications
-                </option>
-                <option value="candidate-languages">Candidate Languages</option>
-                <option value="resumes">Resume</option>
-            </select>
+    <!-- ===================== AI INTERVIEWS ===================== -->
+    <div class="panel active" id="aiInterviews">
+
+        <div class="card">
+            <h3><span class="method POST">POST</span> Create AI Interview</h3>
+            <input type="number" id="ai_application_id" placeholder="application_id" value="1">
+            <input type="text" id="ai_interview_mode" placeholder="interview_mode" value="ai">
+            <input type="text" id="ai_interview_round" placeholder="interview_round" value="1st Round">
+            <input type="number" id="ai_overall_score" placeholder="overall_score" value="0" step="0.01">
+            <input type="text" id="ai_interview_status" placeholder="interview_status" value="pending">
+            <input type="text" id="ai_video_path" placeholder="video_path (optional)">
+            <button class="btn" onclick="createAIInterview()">Send POST</button>
+            <div class="response" id="res_ai_create"></div>
         </div>
 
-        <!-- Select Operation -->
-        <div class="field">
-            <label>Select Operation</label>
+        <div class="card">
+            <h3><span class="method GET">GET</span> List AI Interviews</h3>
+            <button class="btn" onclick="listAIInterviews()">Send GET</button>
+            <div class="response" id="res_ai_list"></div>
+        </div>
 
-            <select id="operation" onchange="updateEndpoint()">
-                <option value="list">GET - List</option>
-                <option value="create">POST - Create</option>
-                <option value="detail">GET - Detail</option>
-                <option value="update">PUT - Update</option>
-                <option value="partial">PATCH - Partial Update</option>
-                <option value="delete">DELETE - Delete</option>
-            </select>
+        <div class="card">
+            <h3><span class="method GET">GET</span> AI Interview Detail</h3>
+            <input type="number" id="ai_detail_id" placeholder="interview_id" value="1">
+            <button class="btn" onclick="detailAIInterview()">Send GET</button>
+            <div class="response" id="res_ai_detail"></div>
+        </div>
+
+        <div class="card">
+            <h3><span class="method PUT">PUT</span> Update AI Interview</h3>
+            <input type="number" id="ai_update_id" placeholder="interview_id" value="1">
+            <textarea id="ai_update_body">{"interview_status": "completed"}</textarea>
+            <button class="btn" onclick="updateAIInterview()">Send PUT</button>
+            <div class="response" id="res_ai_update"></div>
+        </div>
+
+        <div class="card">
+            <h3><span class="method DELETE">DELETE</span> Delete AI Interview</h3>
+            <input type="number" id="ai_delete_id" placeholder="interview_id" value="1">
+            <button class="btn danger" onclick="deleteAIInterview()">Send DELETE</button>
+            <div class="response" id="res_ai_delete"></div>
         </div>
 
     </div>
 
-    <!-- Record ID -->
-    <div class="field">
-        <label>Record ID (Detail / Update / Delete)</label>
+    <!-- ===================== QUESTIONS ===================== -->
+    <div class="panel" id="questions">
 
-        <input
-            type="number"
-            id="recordId"
-            placeholder="Enter record ID"
-            oninput="updateEndpoint()"
-        >
+        <div class="card">
+            <h3><span class="method POST">POST</span> Create Question</h3>
+            <input type="number" id="q_interview_id" placeholder="interview_id" value="1">
+            <input type="number" id="q_answer_score" placeholder="answer_score" value="0" step="0.01">
+            <input type="number" id="q_time_taken" placeholder="time_taken (sec)" value="0">
+            <textarea id="q_question_text" placeholder="question_text">Explain Django ORM.</textarea>
+            <textarea id="q_answer_text" placeholder="answer_text (optional)"></textarea>
+            <button class="btn" onclick="createQuestion()">Send POST</button>
+            <div class="response" id="res_q_create"></div>
+        </div>
+
+        <div class="card">
+            <h3><span class="method GET">GET</span> List Questions</h3>
+            <button class="btn" onclick="listQuestions()">Send GET</button>
+            <div class="response" id="res_q_list"></div>
+        </div>
+
+        <div class="card">
+            <h3><span class="method GET">GET</span> Question Detail</h3>
+            <input type="number" id="q_detail_id" placeholder="question_id" value="1">
+            <button class="btn" onclick="detailQuestion()">Send GET</button>
+            <div class="response" id="res_q_detail"></div>
+        </div>
+
+        <div class="card">
+            <h3><span class="method PUT">PUT</span> Update Question</h3>
+            <input type="number" id="q_update_id" placeholder="question_id" value="1">
+            <textarea id="q_update_body">{"answer_score": 85}</textarea>
+            <button class="btn" onclick="updateQuestion()">Send PUT</button>
+            <div class="response" id="res_q_update"></div>
+        </div>
+
+        <div class="card">
+            <h3><span class="method DELETE">DELETE</span> Delete Question</h3>
+            <input type="number" id="q_delete_id" placeholder="question_id" value="1">
+            <button class="btn danger" onclick="deleteQuestion()">Send DELETE</button>
+            <div class="response" id="res_q_delete"></div>
+        </div>
+
     </div>
 
-    <!-- Endpoint -->
-    <div class="field">
-        <label>API Endpoint</label>
+    <!-- ===================== RESUME MATCHINGS ===================== -->
+    <div class="panel" id="resumeMatchings">
 
-        <input type="text" id="endpoint">
+        <div class="card">
+            <h3><span class="method POST">POST</span> Create Resume Matching</h3>
+            <input type="number" id="rm_application_id" placeholder="application_id" value="1">
+            <input type="number" id="rm_skills_score" placeholder="skills_score" value="0" step="0.01">
+            <input type="number" id="rm_experience_score" placeholder="experience_score" value="0" step="0.01">
+            <input type="number" id="rm_qualification_score" placeholder="qualification_score" value="0" step="0.01">
+            <input type="number" id="rm_total_score" placeholder="total_score" value="0" step="0.01">
+            <input type="text" id="rm_status" placeholder="status" value="pending">
+            <button class="btn" onclick="createResumeMatching()">Send POST</button>
+            <div class="response" id="res_rm_create"></div>
+        </div>
+
+        <div class="card">
+            <h3><span class="method GET">GET</span> List Resume Matchings</h3>
+            <button class="btn" onclick="listResumeMatchings()">Send GET</button>
+            <div class="response" id="res_rm_list"></div>
+        </div>
+
+        <div class="card">
+            <h3><span class="method GET">GET</span> Resume Matching Detail</h3>
+            <input type="number" id="rm_detail_id" placeholder="matching_id" value="1">
+            <button class="btn" onclick="detailResumeMatching()">Send GET</button>
+            <div class="response" id="res_rm_detail"></div>
+        </div>
+
+        <div class="card">
+            <h3><span class="method PUT">PUT</span> Update Resume Matching</h3>
+            <input type="number" id="rm_update_id" placeholder="matching_id" value="1">
+            <textarea id="rm_update_body">{"status": "completed"}</textarea>
+            <button class="btn" onclick="updateResumeMatching()">Send PUT</button>
+            <div class="response" id="res_rm_update"></div>
+        </div>
+
+        <div class="card">
+            <h3><span class="method DELETE">DELETE</span> Delete Resume Matching</h3>
+            <input type="number" id="rm_delete_id" placeholder="matching_id" value="1">
+            <button class="btn danger" onclick="deleteResumeMatching()">Send DELETE</button>
+            <div class="response" id="res_rm_delete"></div>
+        </div>
+
     </div>
 
-    <!-- Request Body -->
-    <div class="field" id="bodySection">
-        <label>Request Body (JSON)</label>
+    <!-- ===================== VIDEO ANALYSES ===================== -->
+    <div class="panel" id="videoAnalyses">
 
-        <textarea id="requestBody" spellcheck="false"></textarea>
+        <div class="card">
+            <h3><span class="method POST">POST</span> Create Video Analysis</h3>
+            <input type="number" id="va_interview_id" placeholder="interview_id" value="1">
+            <input type="number" id="va_eye_contact_score" placeholder="eye_contact_score" value="0" step="0.01">
+            <input type="number" id="va_dress_score" placeholder="dress_score" value="0" step="0.01">
+            <input type="number" id="va_confidence_score" placeholder="confidence_score" value="0" step="0.01">
+            <input type="number" id="va_overall_video_score" placeholder="overall_video_score" value="0" step="0.01">
+            <input type="text" id="va_dress_code" placeholder="dress_code (e.g. formal)">
+            <button class="btn" onclick="createVideoAnalysis()">Send POST</button>
+            <div class="response" id="res_va_create"></div>
+        </div>
+
+        <div class="card">
+            <h3><span class="method GET">GET</span> List Video Analyses</h3>
+            <button class="btn" onclick="listVideoAnalyses()">Send GET</button>
+            <div class="response" id="res_va_list"></div>
+        </div>
+
+        <div class="card">
+            <h3><span class="method GET">GET</span> Video Analysis Detail</h3>
+            <input type="number" id="va_detail_id" placeholder="analysis_id" value="1">
+            <button class="btn" onclick="detailVideoAnalysis()">Send GET</button>
+            <div class="response" id="res_va_detail"></div>
+        </div>
+
+        <div class="card">
+            <h3><span class="method PUT">PUT</span> Update Video Analysis</h3>
+            <input type="number" id="va_update_id" placeholder="analysis_id" value="1">
+            <textarea id="va_update_body">{"confidence_score": 88}</textarea>
+            <button class="btn" onclick="updateVideoAnalysis()">Send PUT</button>
+            <div class="response" id="res_va_update"></div>
+        </div>
+
+        <div class="card">
+            <h3><span class="method DELETE">DELETE</span> Delete Video Analysis</h3>
+            <input type="number" id="va_delete_id" placeholder="analysis_id" value="1">
+            <button class="btn danger" onclick="deleteVideoAnalysis()">Send DELETE</button>
+            <div class="response" id="res_va_delete"></div>
+        </div>
+
     </div>
 
-    <!-- Resume File -->
-    <div class="field" id="fileSection" style="display:none;">
-        <label>Upload Resume File</label>
-        <input type="file" id="resumeFile" accept=".pdf,.docx">
-    </div>
+    <!-- ===================== HIRING RESULTS ===================== -->
+    <div class="panel" id="hiringResults">
 
-    <!-- Send Button -->
-    <button class="send-btn" onclick="sendRequest()">
-        Send API Request
-    </button>
+        <div class="card">
+            <h3><span class="method POST">POST</span> Create Hiring Result</h3>
+            <input type="number" id="hr_application_id" placeholder="application_id" value="1">
+            <input type="number" id="hr_final_score" placeholder="final_score" value="0" step="0.01">
+            <input type="number" id="hr_ranking" placeholder="ranking" value="0">
+            <input type="text" id="hr_selection_status" placeholder="selection_status" value="shortlisted">
+            <input type="date" id="hr_decision_date">
+            <textarea id="hr_remarks" placeholder="remarks (optional)"></textarea>
+            <button class="btn" onclick="createHiringResult()">Send POST</button>
+            <div class="response" id="res_hr_create"></div>
+        </div>
 
-    <!-- Response -->
-    <div class="response">
-        <div class="status" id="status">Response will appear here</div>
-        <pre id="response">Waiting for request...</pre>
+        <div class="card">
+            <h3><span class="method GET">GET</span> List Hiring Results</h3>
+            <button class="btn" onclick="listHiringResults()">Send GET</button>
+            <div class="response" id="res_hr_list"></div>
+        </div>
+
+        <div class="card">
+            <h3><span class="method GET">GET</span> Hiring Result Detail</h3>
+            <input type="number" id="hr_detail_id" placeholder="result_id" value="1">
+            <button class="btn" onclick="detailHiringResult()">Send GET</button>
+            <div class="response" id="res_hr_detail"></div>
+        </div>
+
+        <div class="card">
+            <h3><span class="method PUT">PUT</span> Update Hiring Result</h3>
+            <input type="number" id="hr_update_id" placeholder="result_id" value="1">
+            <textarea id="hr_update_body">{"selection_status": "selected"}</textarea>
+            <button class="btn" onclick="updateHiringResult()">Send PUT</button>
+            <div class="response" id="res_hr_update"></div>
+        </div>
+
+        <div class="card">
+            <h3><span class="method DELETE">DELETE</span> Delete Hiring Result</h3>
+            <input type="number" id="hr_delete_id" placeholder="result_id" value="1">
+            <button class="btn danger" onclick="deleteHiringResult()">Send DELETE</button>
+            <div class="response" id="res_hr_delete"></div>
+        </div>
+
     </div>
 
 </div>
 
 <script>
+    // ============ TABS ============
+    document.querySelectorAll('.tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            tab.classList.add('active');
+            document.getElementById(tab.dataset.tab).classList.add('active');
+        });
+    });
 
-    // Resource ID parameter names
-    const idParameters = {
-        "experiences": "exp_id",
-        "candidate-skills": "candidate_skill_id",
-        "candidate-qualifications": "cq_id",
-        "candidate-languages": "cand_lang_id",
-        "resumes": "resume_id"
-    };
-
-    // Generate endpoint based on selected module and operation
-    function updateEndpoint() {
-
-        const module = document.getElementById("module").value;
-        const operation = document.getElementById("operation").value;
-        const recordId = document.getElementById("recordId").value;
-
-        let endpoint = "";
-
-        if (operation === "list") {
-            endpoint = `${module}/`;
-        }
-
-        else if (operation === "create") {
-            endpoint = `${module}/create/`;
-        }
-
-        else if (operation === "detail") {
-            endpoint = `${module}/${recordId || "{id}"}/`;
-        }
-
-        else if (operation === "update") {
-            endpoint = `${module}/${recordId || "{id}"}/update/`;
-        }
-
-        else if (operation === "partial") {
-            endpoint = `${module}/${recordId || "{id}"}/update/`;
-        }
-
-        else if (operation === "delete") {
-            endpoint = `${module}/${recordId || "{id}"}/delete/`;
-        }
-
-        document.getElementById("endpoint").value = endpoint;
-
-        // Set appropriate HTTP method
-        const methods = {
-            list: "GET",
-            create: "POST",
-            detail: "GET",
-            update: "PUT",
-            partial: "PATCH",
-            delete: "DELETE"
-        };
-
-        // Update body visibility
-        const isBody = ["create", "update", "partial"].includes(operation);
-
-        document.getElementById("bodySection").style.display =
-            isBody ? "block" : "none";
-
-        // Resume create/update requires multipart file upload
-        const isResume = module === "resumes" &&
-            ["create", "update", "partial"].includes(operation);
-
-        document.getElementById("fileSection").style.display =
-            isResume ? "block" : "none";
-
-        // Set default request examples
-        setDefaultBody(module, operation);
+    // ============ HELPERS ============
+    function baseUrl() {
+        return document.getElementById('baseUrl').value.replace(/\/$/, '');
     }
 
-    // Show example JSON according to selected module
-    function setDefaultBody(module, operation) {
-
-        if (!["create", "update", "partial"].includes(operation)) {
-            document.getElementById("requestBody").value = "";
-            return;
-        }
-
-        const examples = {
-
-            "experiences": {
-                candidate_id: 1,
-                company_name: "ABC Software House",
-                designation: "AI Engineer",
-                start_date: "2025-01-01",
-                end_date: "2026-01-01"
-            },
-
-            "candidate-skills": {
-                candidate_id: 1,
-                skill_id: 1
-            },
-
-            "candidate-qualifications": {
-                candidate_id: 1,
-                qualification_id: 1
-            },
-
-            "candidate-languages": {
-                candidate_id: 1,
-                lang_id: 1,
-                proficiency_lvl: "intermediate"
-            },
-
-            "resumes": {
-                candidate_id: 1
-            }
-        };
-
-        document.getElementById("requestBody").value =
-            JSON.stringify(examples[module], null, 4);
+    function authHeaders() {
+        const token = document.getElementById('authToken').value.trim();
+        const headers = { 'Content-Type': 'application/json' };
+        if (token) headers['Authorization'] = token.startsWith('Bearer') ? token : 'Bearer ' + token;
+        return headers;
     }
 
-    // Send HTTP request to Django API
-    async function sendRequest() {
+    async function callApi(method, endpoint, body, resultEl) {
+        resultEl.className = 'response';
+        resultEl.textContent = '⏳ Sending ' + method + ' ' + endpoint + ' ...';
 
-        const baseUrl = document.getElementById("baseUrl").value
-            .replace(/\/+$/, "");
-
-        const endpoint = document.getElementById("endpoint").value;
-
-        const module = document.getElementById("module").value;
-        const operation = document.getElementById("operation").value;
-
-        const url = `${baseUrl}/${endpoint}`;
-
-        const methods = {
-            list: "GET",
-            create: "POST",
-            detail: "GET",
-            update: "PUT",
-            partial: "PATCH",
-            delete: "DELETE"
+        const url = baseUrl() + endpoint;
+        const opts = {
+            method,
+            headers: authHeaders(),
         };
+        if (body !== undefined && body !== null) {
+            opts.body = JSON.stringify(body);
+        }
 
-        const method = methods[operation];
-
-        const responseBox = document.getElementById("response");
-        const statusBox = document.getElementById("status");
-
-        responseBox.textContent = "Sending request...";
-        statusBox.textContent = "Processing...";
-
+        const started = Date.now();
         try {
+            const res = await fetch(url, opts);
+            const elapsed = Date.now() - started;
+            let data;
+            try { data = await res.json(); } catch { data = await res.text(); }
 
-            const options = {
-                method: method,
-                headers: {}
-            };
-
-            // Resume uploads use multipart/form-data
-            const isResume = module === "resumes" &&
-                ["create", "update", "partial"].includes(operation);
-
-            if (isResume) {
-
-                const formData = new FormData();
-
-                const jsonData = JSON.parse(
-                    document.getElementById("requestBody").value || "{}"
-                );
-
-                Object.entries(jsonData).forEach(([key, value]) => {
-                    formData.append(key, value);
-                });
-
-                const file = document.getElementById("resumeFile").files[0];
-
-                if (file) {
-                    formData.append("file", file);
-                }
-
-                options.body = formData;
-
-            }
-
-            // Normal JSON requests
-            else if (["POST", "PUT", "PATCH"].includes(method)) {
-
-                const body = document.getElementById("requestBody").value;
-
-                options.headers["Content-Type"] = "application/json";
-                options.body = body || "{}";
-            }
-
-            // Send request
-            const response = await fetch(url, options);
-
-            const responseText = await response.text();
-
-            let result;
-
-            try {
-                result = JSON.parse(responseText);
-            } catch {
-                result = responseText;
-            }
-
-            statusBox.textContent =
-                `HTTP Status: ${response.status} ${response.statusText}`;
-
-            responseBox.textContent =
-                typeof result === "string"
-                    ? result
-                    : JSON.stringify(result, null, 4);
-
-        }
-
-        catch (error) {
-
-            statusBox.textContent = "Request Failed";
-
-            responseBox.textContent =
-                error.message +
-                "\n\nCheck your Django server, API URL and CORS configuration.";
-
+            resultEl.classList.add(res.ok ? 'ok' : 'error');
+            resultEl.textContent =
+                `📡 ${method} ${url}\n` +
+                `⏱️  ${elapsed} ms   |   Status: ${res.status} ${res.statusText}\n` +
+                `──────────────────────────────────────\n` +
+                JSON.stringify(data, null, 2);
+        } catch (err) {
+            resultEl.classList.add('error');
+            resultEl.textContent =
+                `❌ Network / CORS error:\n\n${err}\n\n` +
+                `Check:\n` +
+                `1) Django server chal raha hai? (${baseUrl()})\n` +
+                `2) CORS settings.py mein laga hai? (django-cors-headers)\n` +
+                `3) URL correct hai?`;
         }
     }
 
-    // Initialize dashboard
-    updateEndpoint();
+    // ============ AI INTERVIEWS ============
+    function createAIInterview() {
+        const body = {
+            application_id: parseInt(document.getElementById('ai_application_id').value),
+            interview_mode: document.getElementById('ai_interview_mode').value,
+            interview_round: document.getElementById('ai_interview_round').value,
+            overall_score: parseFloat(document.getElementById('ai_overall_score').value) || 0,
+            interview_status: document.getElementById('ai_interview_status').value,
+        };
+        const videoPath = document.getElementById('ai_video_path').value.trim();
+        if (videoPath) body.video_path = videoPath;
+        callApi('POST', '/ai-interviews/create/', body, document.getElementById('res_ai_create'));
+    }
 
+    function listAIInterviews() {
+        callApi('GET', '/ai-interviews/', null, document.getElementById('res_ai_list'));
+    }
+
+    function detailAIInterview() {
+        const id = document.getElementById('ai_detail_id').value;
+        callApi('GET', `/ai-interviews/${id}/`, null, document.getElementById('res_ai_detail'));
+    }
+
+    function updateAIInterview() {
+        const id = document.getElementById('ai_update_id').value;
+        let body;
+        try { body = JSON.parse(document.getElementById('ai_update_body').value); }
+        catch (e) { document.getElementById('res_ai_update').textContent = '❌ Invalid JSON: ' + e.message; return; }
+        callApi('PUT', `/ai-interviews/${id}/update/`, body, document.getElementById('res_ai_update'));
+    }
+
+    function deleteAIInterview() {
+        const id = document.getElementById('ai_delete_id').value;
+        if (!confirm('Interview ' + id + ' delete karein?')) return;
+        callApi('DELETE', `/ai-interviews/${id}/delete/`, null, document.getElementById('res_ai_delete'));
+    }
+
+    // ============ QUESTIONS ============
+    function createQuestion() {
+        const body = {
+            interview_id: parseInt(document.getElementById('q_interview_id').value),
+            question_text: document.getElementById('q_question_text').value,
+            answer_score: parseFloat(document.getElementById('q_answer_score').value) || 0,
+            time_taken: parseInt(document.getElementById('q_time_taken').value) || 0,
+        };
+        const answerText = document.getElementById('q_answer_text').value.trim();
+        if (answerText) body.answer_text = answerText;
+        callApi('POST', '/questions/create/', body, document.getElementById('res_q_create'));
+    }
+
+    function listQuestions() {
+        callApi('GET', '/questions/', null, document.getElementById('res_q_list'));
+    }
+
+    function detailQuestion() {
+        const id = document.getElementById('q_detail_id').value;
+        callApi('GET', `/questions/${id}/`, null, document.getElementById('res_q_detail'));
+    }
+
+    function updateQuestion() {
+        const id = document.getElementById('q_update_id').value;
+        let body;
+        try { body = JSON.parse(document.getElementById('q_update_body').value); }
+        catch (e) { document.getElementById('res_q_update').textContent = '❌ Invalid JSON: ' + e.message; return; }
+        callApi('PUT', `/questions/${id}/update/`, body, document.getElementById('res_q_update'));
+    }
+
+    function deleteQuestion() {
+        const id = document.getElementById('q_delete_id').value;
+        if (!confirm('Question ' + id + ' delete karein?')) return;
+        callApi('DELETE', `/questions/${id}/delete/`, null, document.getElementById('res_q_delete'));
+    }
+
+    // ============ RESUME MATCHINGS ============
+    function createResumeMatching() {
+        const body = {
+            application_id: parseInt(document.getElementById('rm_application_id').value),
+            skills_score: parseFloat(document.getElementById('rm_skills_score').value) || 0,
+            experience_score: parseFloat(document.getElementById('rm_experience_score').value) || 0,
+            qualification_score: parseFloat(document.getElementById('rm_qualification_score').value) || 0,
+            total_score: parseFloat(document.getElementById('rm_total_score').value) || 0,
+            status: document.getElementById('rm_status').value,
+        };
+        callApi('POST', '/resume-matchings/create/', body, document.getElementById('res_rm_create'));
+    }
+
+    function listResumeMatchings() {
+        callApi('GET', '/resume-matchings/', null, document.getElementById('res_rm_list'));
+    }
+
+    function detailResumeMatching() {
+        const id = document.getElementById('rm_detail_id').value;
+        callApi('GET', `/resume-matchings/${id}/`, null, document.getElementById('res_rm_detail'));
+    }
+
+    function updateResumeMatching() {
+        const id = document.getElementById('rm_update_id').value;
+        let body;
+        try { body = JSON.parse(document.getElementById('rm_update_body').value); }
+        catch (e) { document.getElementById('res_rm_update').textContent = '❌ Invalid JSON: ' + e.message; return; }
+        callApi('PUT', `/resume-matchings/${id}/update/`, body, document.getElementById('res_rm_update'));
+    }
+
+    function deleteResumeMatching() {
+        const id = document.getElementById('rm_delete_id').value;
+        if (!confirm('Resume Matching ' + id + ' delete karein?')) return;
+        callApi('DELETE', `/resume-matchings/${id}/delete/`, null, document.getElementById('res_rm_delete'));
+    }
+
+    // ============ VIDEO ANALYSES ============
+    function createVideoAnalysis() {
+        const body = {
+            interview_id: parseInt(document.getElementById('va_interview_id').value),
+            eye_contact_score: parseFloat(document.getElementById('va_eye_contact_score').value) || 0,
+            dress_score: parseFloat(document.getElementById('va_dress_score').value) || 0,
+            confidence_score: parseFloat(document.getElementById('va_confidence_score').value) || 0,
+            overall_video_score: parseFloat(document.getElementById('va_overall_video_score').value) || 0,
+        };
+        const dressCode = document.getElementById('va_dress_code').value.trim();
+        if (dressCode) body.dress_code = dressCode;
+        callApi('POST', '/video-analyses/create/', body, document.getElementById('res_va_create'));
+    }
+
+    function listVideoAnalyses() {
+        callApi('GET', '/video-analyses/', null, document.getElementById('res_va_list'));
+    }
+
+    function detailVideoAnalysis() {
+        const id = document.getElementById('va_detail_id').value;
+        callApi('GET', `/video-analyses/${id}/`, null, document.getElementById('res_va_detail'));
+    }
+
+    function updateVideoAnalysis() {
+        const id = document.getElementById('va_update_id').value;
+        let body;
+        try { body = JSON.parse(document.getElementById('va_update_body').value); }
+        catch (e) { document.getElementById('res_va_update').textContent = '❌ Invalid JSON: ' + e.message; return; }
+        callApi('PUT', `/video-analyses/${id}/update/`, body, document.getElementById('res_va_update'));
+    }
+
+    function deleteVideoAnalysis() {
+        const id = document.getElementById('va_delete_id').value;
+        if (!confirm('Video Analysis ' + id + ' delete karein?')) return;
+        callApi('DELETE', `/video-analyses/${id}/delete/`, null, document.getElementById('res_va_delete'));
+    }
+
+    // ============ HIRING RESULTS ============
+    function createHiringResult() {
+        const body = {
+            application_id: parseInt(document.getElementById('hr_application_id').value),
+            final_score: parseFloat(document.getElementById('hr_final_score').value) || 0,
+            ranking: parseInt(document.getElementById('hr_ranking').value) || 0,
+            selection_status: document.getElementById('hr_selection_status').value,
+        };
+        const remarks = document.getElementById('hr_remarks').value.trim();
+        if (remarks) body.remarks = remarks;
+        const decisionDate = document.getElementById('hr_decision_date').value;
+        if (decisionDate) body.decision_date = decisionDate;
+        callApi('POST', '/hiring-results/create/', body, document.getElementById('res_hr_create'));
+    }
+
+    function listHiringResults() {
+        callApi('GET', '/hiring-results/', null, document.getElementById('res_hr_list'));
+    }
+
+    function detailHiringResult() {
+        const id = document.getElementById('hr_detail_id').value;
+        callApi('GET', `/hiring-results/${id}/`, null, document.getElementById('res_hr_detail'));
+    }
+
+    function updateHiringResult() {
+        const id = document.getElementById('hr_update_id').value;
+        let body;
+        try { body = JSON.parse(document.getElementById('hr_update_body').value); }
+        catch (e) { document.getElementById('res_hr_update').textContent = '❌ Invalid JSON: ' + e.message; return; }
+        callApi('PUT', `/hiring-results/${id}/update/`, body, document.getElementById('res_hr_update'));
+    }
+
+    function deleteHiringResult() {
+        const id = document.getElementById('hr_delete_id').value;
+        if (!confirm('Hiring Result ' + id + ' delete karein?')) return;
+        callApi('DELETE', `/hiring-results/${id}/delete/`, null, document.getElementById('res_hr_delete'));
+    }
 </script>
 
 </body>

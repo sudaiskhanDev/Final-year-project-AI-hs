@@ -1,147 +1,177 @@
-from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_http_methods
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+from rest_framework import status
+from django.shortcuts import get_object_or_404
 
 from apps.masterdata.models import Skill
 from apps.recruitment.models import Job, JobSkill
-from utils.response import success_response, error_response
-from utils.validators import parse_json, require_fields
+from apps.recruitment.serializers.job_skill_serializers import JobSkillSerializer
 
 
-# ============================================================
 # CREATE JOB SKILL
-# POST /api/job-skills/create/
-# Body: { job_id, skill_id }
-# ============================================================
-@csrf_exempt
-@require_http_methods(["POST"])
+@api_view(["POST"])
 def job_skill_create(request):
-    data, err = parse_json(request)
-    if err:
-        return error_response(err, status=400)
 
-    err = require_fields(data, ["job_id", "skill_id"])
-    if err:
-        return error_response(err, status=400)
+    job_id = request.data.get("job_id")
+    skill_id = request.data.get("skill_id")
 
-    try:
-        job = Job.objects.get(pk=data["job_id"])
-    except Job.DoesNotExist:
-        return error_response("Job not found", status=404)
+    if not job_id or not skill_id:
+        return Response({
+            "success": False,
+            "message": "job_id and skill_id are required",
+            "data": None,
+        }, status=status.HTTP_400_BAD_REQUEST)
 
     try:
-        skill = Skill.objects.get(pk=data["skill_id"])
-    except Skill.DoesNotExist:
-        return error_response("Skill not found", status=404)
+        job = Job.objects.get(pk=job_id)
+    except (Job.DoesNotExist, ValueError, TypeError):
+        return Response({
+            "success": False,
+            "message": "Job not found",
+            "data": None,
+        }, status=status.HTTP_404_NOT_FOUND)
 
+    try:
+        skill = Skill.objects.get(pk=skill_id)
+    except (Skill.DoesNotExist, ValueError, TypeError):
+        return Response({
+            "success": False,
+            "message": "Skill not found",
+            "data": None,
+        }, status=status.HTTP_404_NOT_FOUND)
+
+    # Duplicate check
     if JobSkill.objects.filter(job=job, skill=skill).exists():
-        return error_response("This job already has this skill", status=409)
+        return Response({
+            "success": False,
+            "message": "This job already has this skill",
+            "data": None,
+        }, status=status.HTTP_409_CONFLICT)
 
-    js = JobSkill.objects.create(job=job, skill=skill)
+    data = request.data.copy()
+    data["skill"] = skill_id
 
-    return success_response(
-        {
-            "job_skill_id": js.job_skill_id,
-            "job_id": js.job.job_id,
-            "skill_id": js.skill.skill_id,
-            "skill_name": js.skill.skill_name,
-        },
-        message="Job skill created",
-        status=201,
-    )
+    serializer = JobSkillSerializer(data=data)
+
+    if serializer.is_valid():
+        serializer.save(job=job)
+
+        return Response({
+            "success": True,
+            "message": "Job skill created",
+            "data": serializer.data,
+        }, status=status.HTTP_201_CREATED)
+
+    return Response({
+        "success": False,
+        "message": "Validation failed",
+        "data": serializer.errors,
+    }, status=status.HTTP_400_BAD_REQUEST)
 
 
-# ============================================================
 # LIST JOB SKILLS
-# GET /api/job-skills/
-# ============================================================
-@require_http_methods(["GET"])
+@api_view(["GET"])
 def job_skill_list(request):
-    items = list(
-        JobSkill.objects.select_related("job", "skill").values(
-            "job_skill_id",
-            "job_id",
-            "skill_id",
-            "skill__skill_name",
-        )
-    )
-    result = [
-        {
-            "job_skill_id": item["job_skill_id"],
-            "job_id": item["job_id"],
-            "skill_id": item["skill_id"],
-            "skill_name": item["skill__skill_name"],
-        }
-        for item in items
-    ]
-    return success_response(result, message="Job skills fetched")
+
+    items = JobSkill.objects.select_related(
+        "job",
+        "skill",
+    ).all()
+
+    serializer = JobSkillSerializer(items, many=True)
+
+    return Response({
+        "success": True,
+        "message": "Job skills fetched",
+        "data": serializer.data,
+    }, status=status.HTTP_200_OK)
 
 
-# ============================================================
-# GET ONE JOB SKILL
-# GET /api/job-skills/<job_skill_id>/
-# ============================================================
-@require_http_methods(["GET"])
+# JOB SKILL DETAIL
+@api_view(["GET"])
 def job_skill_detail(request, job_skill_id):
-    try:
-        js = JobSkill.objects.select_related("job", "skill").get(pk=job_skill_id)
-    except JobSkill.DoesNotExist:
-        return error_response("Job skill not found", status=404)
 
-    return success_response({
-        "job_skill_id": js.job_skill_id,
-        "job_id": js.job.job_id,
-        "job_title": js.job.job_title,
-        "skill_id": js.skill.skill_id,
-        "skill_name": js.skill.skill_name,
-    }, message="Job skill fetched")
-
-
-# ============================================================
-# UPDATE JOB SKILL — change skill
-# PUT /api/job-skills/<job_skill_id>/update/
-# Body: { skill_id }
-# ============================================================
-@csrf_exempt
-@require_http_methods(["PUT", "PATCH"])
-def job_skill_update(request, job_skill_id):
-    try:
-        js = JobSkill.objects.get(pk=job_skill_id)
-    except JobSkill.DoesNotExist:
-        return error_response("Job skill not found", status=404)
-
-    data, err = parse_json(request)
-    if err:
-        return error_response(err, status=400)
-
-    if "skill_id" in data:
-        try:
-            new_skill = Skill.objects.get(pk=data["skill_id"])
-        except Skill.DoesNotExist:
-            return error_response("Skill not found", status=404)
-
-        if JobSkill.objects.filter(job=js.job, skill=new_skill).exclude(pk=job_skill_id).exists():
-            return error_response("This job already has this skill", status=409)
-
-        js.skill = new_skill
-        js.save()
-
-    return success_response(
-        {"job_skill_id": js.job_skill_id},
-        message="Job skill updated",
+    item = get_object_or_404(
+        JobSkill.objects.select_related("job", "skill"),
+        pk=job_skill_id,
     )
 
+    serializer = JobSkillSerializer(item)
 
-# ============================================================
+    return Response({
+        "success": True,
+        "message": "Job skill fetched",
+        "data": serializer.data,
+    }, status=status.HTTP_200_OK)
+
+
+# UPDATE JOB SKILL
+@api_view(["PUT", "PATCH"])
+def job_skill_update(request, job_skill_id):
+
+    item = get_object_or_404(JobSkill, pk=job_skill_id)
+
+    data = request.data.copy()
+
+    # Legacy skill_id → serializer field skill
+    if "skill_id" in data:
+        data["skill"] = data.pop("skill_id")
+
+    new_skill_id = data.get("skill")
+
+    if new_skill_id:
+        try:
+            new_skill = Skill.objects.get(pk=new_skill_id)
+        except (Skill.DoesNotExist, ValueError, TypeError):
+            return Response({
+                "success": False,
+                "message": "Skill not found",
+                "data": None,
+            }, status=status.HTTP_404_NOT_FOUND)
+
+        # Update-time duplicate check
+        if JobSkill.objects.filter(
+            job=item.job,
+            skill=new_skill,
+        ).exclude(pk=item.pk).exists():
+            return Response({
+                "success": False,
+                "message": "This job already has this skill",
+                "data": None,
+            }, status=status.HTTP_409_CONFLICT)
+
+    serializer = JobSkillSerializer(
+        item,
+        data=data,
+        partial=True,
+    )
+
+    if serializer.is_valid():
+        serializer.save()
+
+        return Response({
+            "success": True,
+            "message": "Job skill updated",
+            "data": serializer.data,
+        }, status=status.HTTP_200_OK)
+
+    return Response({
+        "success": False,
+        "message": "Validation failed",
+        "data": serializer.errors,
+    }, status=status.HTTP_400_BAD_REQUEST)
+
+
 # DELETE JOB SKILL
-# DELETE /api/job-skills/<job_skill_id>/delete/
-# ============================================================
-@csrf_exempt
-@require_http_methods(["DELETE"])
+@api_view(["DELETE"])
 def job_skill_delete(request, job_skill_id):
-    try:
-        js = JobSkill.objects.get(pk=job_skill_id)
-    except JobSkill.DoesNotExist:
-        return error_response("Job skill not found", status=404)
 
-    js.delete()
-    return success_response(message="Job skill deleted")
+    item = get_object_or_404(JobSkill, pk=job_skill_id)
+
+    item.delete()
+
+    return Response({
+        "success": True,
+        "message": "Job skill deleted",
+        "data": None,
+    }, status=status.HTTP_200_OK)

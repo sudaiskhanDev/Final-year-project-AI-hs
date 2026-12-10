@@ -1,144 +1,146 @@
-from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_http_methods
+from django.shortcuts import get_object_or_404
+
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+from rest_framework import status
 
 from apps.hiring.models import AIInterview, Question
-from utils.response import success_response, error_response
-from utils.validators import parse_json, require_fields
+from apps.hiring.serializers.question_serializers import QuestionSerializer
 
 
 # ============================================================
 # CREATE QUESTION
 # POST /api/questions/create/
-# Body: { interview_id, question_text, answer_text?, answer_score?, time_taken? }
 # ============================================================
-@csrf_exempt
-@require_http_methods(["POST"])
+@api_view(["POST"])
 def question_create(request):
-    data, err = parse_json(request)
-    if err:
-        return error_response(err, status=400)
 
-    err = require_fields(data, ["interview_id", "question_text"])
-    if err:
-        return error_response(err, status=400)
+    interview_id = request.data.get("interview_id")
+
+    if not interview_id:
+        return Response({
+            "success": False,
+            "message": "interview_id is required",
+            "data": None,
+        }, status=status.HTTP_400_BAD_REQUEST)
 
     try:
-        interview = AIInterview.objects.get(pk=data["interview_id"])
-    except AIInterview.DoesNotExist:
-        return error_response("Interview not found", status=404)
+        interview = AIInterview.objects.get(pk=interview_id)
+    except (AIInterview.DoesNotExist, ValueError, TypeError):
+        return Response({
+            "success": False,
+            "message": "Interview not found",
+            "data": None,
+        }, status=status.HTTP_404_NOT_FOUND)
 
-    q = Question.objects.create(
-        interview=interview,
-        question_text=data["question_text"],
-        answer_text=data.get("answer_text"),
-        answer_score=data.get("answer_score", 0),
-        time_taken=data.get("time_taken", 0),
-    )
+    serializer = QuestionSerializer(data=request.data)
 
-    return success_response(
-        {
-            "question_id": q.question_id,
-            "interview_id": q.interview.interview_id,
-            "question_text": q.question_text,
-            "answer_text": q.answer_text,
-            "answer_score": str(q.answer_score),
-            "time_taken": q.time_taken,
-        },
-        message="Question created",
-        status=201,
-    )
+    if serializer.is_valid():
+        question = serializer.save(interview=interview)
+
+        return Response({
+            "success": True,
+            "message": "Question created",
+            "data": QuestionSerializer(question).data,
+        }, status=status.HTTP_201_CREATED)
+
+    return Response({
+        "success": False,
+        "message": "Validation failed",
+        "data": serializer.errors,
+    }, status=status.HTTP_400_BAD_REQUEST)
 
 
 # ============================================================
 # LIST QUESTIONS
 # GET /api/questions/
 # ============================================================
-@require_http_methods(["GET"])
+@api_view(["GET"])
 def question_list(request):
-    items = list(
-        Question.objects.select_related("interview").values(
-            "question_id",
-            "interview_id",
-            "question_text",
-            "answer_text",
-            "answer_score",
-            "time_taken",
-        )
-    )
-    for item in items:
-        item["answer_score"] = str(item["answer_score"])
-    return success_response(items, message="Questions fetched")
+
+    items = Question.objects.select_related(
+        "interview",
+        "interview__application",
+        "interview__application__candidate",
+        "interview__application__candidate__user",
+        "interview__application__job",
+    ).all()
+
+    serializer = QuestionSerializer(items, many=True)
+
+    return Response({
+        "success": True,
+        "message": "Questions fetched",
+        "data": serializer.data,
+    }, status=status.HTTP_200_OK)
 
 
 # ============================================================
 # GET ONE QUESTION
 # GET /api/questions/<question_id>/
 # ============================================================
-@require_http_methods(["GET"])
+@api_view(["GET"])
 def question_detail(request, question_id):
-    try:
-        q = Question.objects.select_related(
+
+    q = get_object_or_404(
+        Question.objects.select_related(
             "interview__application__candidate__user",
             "interview__application__job",
-        ).get(pk=question_id)
-    except Question.DoesNotExist:
-        return error_response("Question not found", status=404)
+        ),
+        pk=question_id,
+    )
 
-    return success_response({
-        "question_id": q.question_id,
-        "interview_id": q.interview.interview_id,
-        "candidate_name": q.interview.application.candidate.user.full_name,
-        "job_title": q.interview.application.job.job_title,
-        "question_text": q.question_text,
-        "answer_text": q.answer_text,
-        "answer_score": str(q.answer_score),
-        "time_taken": q.time_taken,
-    }, message="Question fetched")
+    return Response({
+        "success": True,
+        "message": "Question fetched",
+        "data": QuestionSerializer(q).data,
+    }, status=status.HTTP_200_OK)
 
 
 # ============================================================
 # UPDATE QUESTION
-# PUT /api/questions/<question_id>/update/
+# PUT / PATCH /api/questions/<question_id>/update/
 # ============================================================
-@csrf_exempt
-@require_http_methods(["PUT", "PATCH"])
+@api_view(["PUT", "PATCH"])
 def question_update(request, question_id):
-    try:
-        q = Question.objects.get(pk=question_id)
-    except Question.DoesNotExist:
-        return error_response("Question not found", status=404)
 
-    data, err = parse_json(request)
-    if err:
-        return error_response(err, status=400)
+    q = get_object_or_404(Question, pk=question_id)
 
-    if "question_text" in data:
-        q.question_text = data["question_text"]
-    if "answer_text" in data:
-        q.answer_text = data["answer_text"]
-    if "answer_score" in data:
-        q.answer_score = data["answer_score"]
-    if "time_taken" in data:
-        q.time_taken = data["time_taken"]
-
-    q.save()
-    return success_response(
-        {"question_id": q.question_id},
-        message="Question updated",
+    serializer = QuestionSerializer(
+        q,
+        data=request.data,
+        partial=True,
     )
+
+    if serializer.is_valid():
+        serializer.save()
+
+        return Response({
+            "success": True,
+            "message": "Question updated",
+            "data": {"question_id": q.question_id},
+        }, status=status.HTTP_200_OK)
+
+    return Response({
+        "success": False,
+        "message": "Validation failed",
+        "data": serializer.errors,
+    }, status=status.HTTP_400_BAD_REQUEST)
 
 
 # ============================================================
 # DELETE QUESTION
 # DELETE /api/questions/<question_id>/delete/
 # ============================================================
-@csrf_exempt
-@require_http_methods(["DELETE"])
+@api_view(["DELETE"])
 def question_delete(request, question_id):
-    try:
-        q = Question.objects.get(pk=question_id)
-    except Question.DoesNotExist:
-        return error_response("Question not found", status=404)
+
+    q = get_object_or_404(Question, pk=question_id)
 
     q.delete()
-    return success_response(message="Question deleted")
+
+    return Response({
+        "success": True,
+        "message": "Question deleted",
+        "data": None,
+    }, status=status.HTTP_200_OK)

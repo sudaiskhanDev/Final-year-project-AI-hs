@@ -1,154 +1,127 @@
-from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_http_methods
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+from rest_framework import status
+from django.shortcuts import get_object_or_404
 
 from apps.accounts.models import HRProfile
 from apps.recruitment.models import Job
-from utils.response import success_response, error_response
-from utils.validators import parse_json, require_fields
+from apps.recruitment.serializers.job_serializers import JobSerializer
 
 
-# ============================================================
 # CREATE JOB
-# POST /api/jobs/create/
-# Body: { hr_id, job_title, job_description, required_exp, minimum_score, due_date }
-# ============================================================
-@csrf_exempt
-@require_http_methods(["POST"])
+@api_view(["POST"])
 def job_create(request):
-    data, err = parse_json(request)
-    if err:
-        return error_response(err, status=400)
 
-    err = require_fields(data, ["hr_id", "job_title", "job_description", "due_date"])
-    if err:
-        return error_response(err, status=400)
+    hr_id = request.data.get("hr_id")
+
+    if not hr_id:
+        return Response({
+            "success": False,
+            "message": "hr_id is required",
+            "data": None,
+        }, status=status.HTTP_400_BAD_REQUEST)
 
     try:
-        hr = HRProfile.objects.get(pk=data["hr_id"])
-    except HRProfile.DoesNotExist:
-        return error_response("HR profile not found", status=404)
+        hr = HRProfile.objects.get(pk=hr_id)
+    except (HRProfile.DoesNotExist, ValueError, TypeError):
+        return Response({
+            "success": False,
+            "message": "HR profile not found",
+            "data": None,
+        }, status=status.HTTP_404_NOT_FOUND)
 
-    job = Job.objects.create(
-        hr=hr,
-        job_title=data["job_title"],
-        job_description=data["job_description"],
-        required_exp=data.get("required_exp", 0),
-        minimum_score=data.get("minimum_score", 0),
-        due_date=data["due_date"],
-    )
+    serializer = JobSerializer(data=request.data)
 
-    return success_response(
-        {
-            "job_id": job.job_id,
-            "hr_id": job.hr.hr_id,
-            "job_title": job.job_title,
-            "job_description": job.job_description,
-            "required_exp": str(job.required_exp),
-            "minimum_score": str(job.minimum_score),
-            "due_date": job.due_date,
-            "created_at": job.created_at,
-        },
-        message="Job created",
-        status=201,
-    )
+    if serializer.is_valid():
+        serializer.save(hr=hr)
+
+        return Response({
+            "success": True,
+            "message": "Job created",
+            "data": serializer.data,
+        }, status=status.HTTP_201_CREATED)
+
+    return Response({
+        "success": False,
+        "message": "Validation failed",
+        "data": serializer.errors,
+    }, status=status.HTTP_400_BAD_REQUEST)
 
 
-# ============================================================
 # LIST JOBS
-# GET /api/jobs/
-# ============================================================
-@require_http_methods(["GET"])
+@api_view(["GET"])
 def job_list(request):
-    jobs = list(
-        Job.objects.select_related("hr").values(
-            "job_id",
-            "hr_id",
-            "job_title",
-            "job_description",
-            "required_exp",
-            "minimum_score",
-            "due_date",
-            "created_at",
-        )
-    )
-    # Decimal ko string mein convert (JSON serialization ke liye)
-    for j in jobs:
-        j["required_exp"] = str(j["required_exp"])
-        j["minimum_score"] = str(j["minimum_score"])
-    return success_response(jobs, message="Jobs fetched")
+
+    items = Job.objects.select_related(
+        "hr",
+        "hr__user",
+    ).all()
+
+    serializer = JobSerializer(items, many=True)
+
+    return Response({
+        "success": True,
+        "message": "Jobs fetched",
+        "data": serializer.data,
+    }, status=status.HTTP_200_OK)
 
 
-# ============================================================
-# GET ONE JOB
-# GET /api/jobs/<job_id>/
-# ============================================================
-@require_http_methods(["GET"])
+# JOB DETAIL
+@api_view(["GET"])
 def job_detail(request, job_id):
-    try:
-        job = Job.objects.select_related("hr").get(pk=job_id)
-    except Job.DoesNotExist:
-        return error_response("Job not found", status=404)
 
-    return success_response({
-        "job_id": job.job_id,
-        "hr_id": job.hr.hr_id,
-        "hr_name": job.hr.user.full_name,
-        "hr_email": job.hr.user.email,
-        "department": job.hr.department,
-        "job_title": job.job_title,
-        "job_description": job.job_description,
-        "required_exp": str(job.required_exp),
-        "minimum_score": str(job.minimum_score),
-        "due_date": job.due_date,
-        "created_at": job.created_at,
-    }, message="Job fetched")
-
-
-# ============================================================
-# UPDATE JOB
-# PUT /api/jobs/<job_id>/update/
-# ============================================================
-@csrf_exempt
-@require_http_methods(["PUT", "PATCH"])
-def job_update(request, job_id):
-    try:
-        job = Job.objects.get(pk=job_id)
-    except Job.DoesNotExist:
-        return error_response("Job not found", status=404)
-
-    data, err = parse_json(request)
-    if err:
-        return error_response(err, status=400)
-
-    if "job_title" in data:
-        job.job_title = data["job_title"]
-    if "job_description" in data:
-        job.job_description = data["job_description"]
-    if "required_exp" in data:
-        job.required_exp = data["required_exp"]
-    if "minimum_score" in data:
-        job.minimum_score = data["minimum_score"]
-    if "due_date" in data:
-        job.due_date = data["due_date"]
-
-    job.save()
-    return success_response(
-        {"job_id": job.job_id},
-        message="Job updated",
+    job = get_object_or_404(
+        Job.objects.select_related("hr", "hr__user"),
+        pk=job_id,
     )
 
+    serializer = JobSerializer(job)
 
-# ============================================================
+    return Response({
+        "success": True,
+        "message": "Job fetched",
+        "data": serializer.data,
+    }, status=status.HTTP_200_OK)
+
+
+# UPDATE JOB
+@api_view(["PUT", "PATCH"])
+def job_update(request, job_id):
+
+    job = get_object_or_404(Job, pk=job_id)
+
+    serializer = JobSerializer(
+        job,
+        data=request.data,
+        partial=True,
+    )
+
+    if serializer.is_valid():
+        serializer.save()
+
+        return Response({
+            "success": True,
+            "message": "Job updated",
+            "data": serializer.data,
+        }, status=status.HTTP_200_OK)
+
+    return Response({
+        "success": False,
+        "message": "Validation failed",
+        "data": serializer.errors,
+    }, status=status.HTTP_400_BAD_REQUEST)
+
+
 # DELETE JOB
-# DELETE /api/jobs/<job_id>/delete/
-# ============================================================
-@csrf_exempt
-@require_http_methods(["DELETE"])
+@api_view(["DELETE"])
 def job_delete(request, job_id):
-    try:
-        job = Job.objects.get(pk=job_id)
-    except Job.DoesNotExist:
-        return error_response("Job not found", status=404)
+
+    job = get_object_or_404(Job, pk=job_id)
 
     job.delete()
-    return success_response(message="Job deleted")
+
+    return Response({
+        "success": True,
+        "message": "Job deleted",
+        "data": None,
+    }, status=status.HTTP_200_OK)
