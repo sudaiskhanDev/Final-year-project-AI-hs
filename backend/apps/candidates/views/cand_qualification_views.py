@@ -1,151 +1,201 @@
-from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_http_methods
+
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+from rest_framework import status
+from django.shortcuts import get_object_or_404
 
 from apps.accounts.models import CandidateProfile
-from apps.candidates.models import CandidateQualification
 from apps.masterdata.models import Qualification
-from utils.response import success_response, error_response
-from utils.validators import parse_json, require_fields
+from apps.candidates.models import CandidateQualification
+from apps.candidates.serializers.cand_qualification_serializers import (
+    CandidateQualificationSerializer,
+)
 
 
-# ============================================================
-# CREATE CANDIDATE QUALIFICATION
-# POST /api/candidate-qualifications/create/
-# Body: { candidate_id, qualification_id }
-# ============================================================
-@csrf_exempt
-@require_http_methods(["POST"])
-def cand_qualification_create(request):
-    data, err = parse_json(request)
-    if err:
-        return error_response(err, status=400)
+# CREATE: Candidate ke profile mein qualification add karta hai.
+@api_view(["POST"])
+def candidate_qualification_create(request):
 
-    err = require_fields(data, ["candidate_id", "qualification_id"])
-    if err:
-        return error_response(err, status=400)
+    candidate_id = request.data.get("candidate_id")
+    qualification_id = request.data.get("qualification_id")
 
-    try:
-        candidate = CandidateProfile.objects.get(pk=data["candidate_id"])
-    except CandidateProfile.DoesNotExist:
-        return error_response("Candidate profile not found", status=404)
+    if not candidate_id or not qualification_id:
+        return Response({
+            "success": False,
+            "message": "candidate_id and qualification_id are required",
+            "data": None,
+        }, status=status.HTTP_400_BAD_REQUEST)
 
     try:
-        qualification = Qualification.objects.get(pk=data["qualification_id"])
-    except Qualification.DoesNotExist:
-        return error_response("Qualification not found", status=404)
+        candidate = CandidateProfile.objects.get(pk=candidate_id)
+    except (CandidateProfile.DoesNotExist, ValueError, TypeError):
+        return Response({
+            "success": False,
+            "message": "Candidate profile not found",
+            "data": None,
+        }, status=status.HTTP_404_NOT_FOUND)
 
-    if CandidateQualification.objects.filter(candidate=candidate, qualification=qualification).exists():
-        return error_response("This candidate already has this qualification", status=409)
+    try:
+        qualification = Qualification.objects.get(pk=qualification_id)
+    except (Qualification.DoesNotExist, ValueError, TypeError):
+        return Response({
+            "success": False,
+            "message": "Qualification not found",
+            "data": None,
+        }, status=status.HTTP_404_NOT_FOUND)
 
-    cq = CandidateQualification.objects.create(
+    # Duplicate qualification ko add hone se rokta hai.
+    if CandidateQualification.objects.filter(
         candidate=candidate,
         qualification=qualification,
+    ).exists():
+        return Response({
+            "success": False,
+            "message": "Candidate already has this qualification",
+            "data": None,
+        }, status=status.HTTP_409_CONFLICT)
+
+    data = request.data.copy()
+    data["qualification"] = qualification_id
+
+    serializer = CandidateQualificationSerializer(
+        data=data,
+        context={"request": request},
     )
 
-    return success_response(
-        {
-            "cq_id": cq.cq_id,
-            "candidate_id": cq.candidate.candidate_id,
-            "qualification_id": cq.qualification.qualification_id,
-            "qualification_name": cq.qualification.qualification_name,
-        },
-        message="Candidate qualification created",
-        status=201,
+    if serializer.is_valid():
+        serializer.save(candidate=candidate)
+
+        return Response({
+            "success": True,
+            "message": "Qualification added successfully",
+            "data": serializer.data,
+        }, status=status.HTTP_201_CREATED)
+
+    return Response({
+        "success": False,
+        "message": "Validation failed",
+        "data": serializer.errors,
+    }, status=status.HTTP_400_BAD_REQUEST)
+
+
+# LIST: Tamam candidate qualifications retrieve karta hai.
+@api_view(["GET"])
+def candidate_qualification_list(request):
+
+    items = CandidateQualification.objects.select_related(
+        "candidate",
+        "candidate__user",
+        "qualification",
+    ).all()
+
+    serializer = CandidateQualificationSerializer(items, many=True)
+
+    return Response({
+        "success": True,
+        "message": "Candidate qualifications fetched",
+        "data": serializer.data,
+    }, status=status.HTTP_200_OK)
+
+
+# DETAIL: Specific candidate qualification ki details retrieve karta hai.
+@api_view(["GET"])
+def candidate_qualification_detail(request, cq_id):
+
+    item = get_object_or_404(
+        CandidateQualification.objects.select_related(
+            "candidate",
+            "candidate__user",
+            "qualification",
+        ),
+        pk=cq_id,
     )
 
+    serializer = CandidateQualificationSerializer(item)
 
-# ============================================================
-# LIST CANDIDATE QUALIFICATIONS
-# GET /api/candidate-qualifications/
-# ============================================================
-@require_http_methods(["GET"])
-def cand_qualification_list(request):
-    items = list(
-        CandidateQualification.objects.select_related("candidate", "qualification").values(
-            "cq_id",
-            "candidate_id",
-            "qualification_id",
-            "qualification__qualification_name",
-        )
+    return Response({
+        "success": True,
+        "message": "Candidate qualification fetched",
+        "data": serializer.data,
+    }, status=status.HTTP_200_OK)
+
+
+# UPDATE: Existing candidate qualification update karta hai.
+@api_view(["PUT", "PATCH"])
+def candidate_qualification_update(request, cq_id):
+
+    item = get_object_or_404(
+        CandidateQualification,
+        pk=cq_id,
     )
-    result = [
-        {
-            "cq_id": item["cq_id"],
-            "candidate_id": item["candidate_id"],
-            "qualification_id": item["qualification_id"],
-            "qualification_name": item["qualification__qualification_name"],
-        }
-        for item in items
-    ]
-    return success_response(result, message="Candidate qualifications fetched")
 
+    data = request.data.copy()
 
-# ============================================================
-# GET ONE CANDIDATE QUALIFICATION
-# GET /api/candidate-qualifications/<cq_id>/
-# ============================================================
-@require_http_methods(["GET"])
-def cand_qualification_detail(request, cq_id):
-    try:
-        cq = CandidateQualification.objects.select_related("candidate", "qualification").get(pk=cq_id)
-    except CandidateQualification.DoesNotExist:
-        return error_response("Candidate qualification not found", status=404)
-
-    return success_response({
-        "cq_id": cq.cq_id,
-        "candidate_id": cq.candidate.candidate_id,
-        "full_name": cq.candidate.user.full_name,
-        "qualification_id": cq.qualification.qualification_id,
-        "qualification_name": cq.qualification.qualification_name,
-    }, message="Candidate qualification fetched")
-
-
-# ============================================================
-# UPDATE CANDIDATE QUALIFICATION — change qualification
-# PUT /api/candidate-qualifications/<cq_id>/update/
-# Body: { qualification_id }
-# ============================================================
-@csrf_exempt
-@require_http_methods(["PUT", "PATCH"])
-def cand_qualification_update(request, cq_id):
-    try:
-        cq = CandidateQualification.objects.get(pk=cq_id)
-    except CandidateQualification.DoesNotExist:
-        return error_response("Candidate qualification not found", status=404)
-
-    data, err = parse_json(request)
-    if err:
-        return error_response(err, status=400)
-
+    # Legacy qualification_id ko serializer field qualification se map karta hai.
     if "qualification_id" in data:
+        data["qualification"] = data.pop("qualification_id")
+
+    new_qualification_id = data.get("qualification")
+
+    if new_qualification_id:
         try:
-            new_qual = Qualification.objects.get(pk=data["qualification_id"])
-        except Qualification.DoesNotExist:
-            return error_response("Qualification not found", status=404)
+            new_qualification = Qualification.objects.get(
+                pk=new_qualification_id
+            )
+        except (Qualification.DoesNotExist, ValueError, TypeError):
+            return Response({
+                "success": False,
+                "message": "Qualification not found",
+                "data": None,
+            }, status=status.HTTP_404_NOT_FOUND)
 
-        if CandidateQualification.objects.filter(candidate=cq.candidate, qualification=new_qual).exclude(pk=cq_id).exists():
-            return error_response("This candidate already has this qualification", status=409)
+        # Update ke waqt duplicate qualification check karta hai.
+        if CandidateQualification.objects.filter(
+            candidate=item.candidate,
+            qualification=new_qualification,
+        ).exclude(pk=item.pk).exists():
+            return Response({
+                "success": False,
+                "message": "Candidate already has this qualification",
+                "data": None,
+            }, status=status.HTTP_409_CONFLICT)
 
-        cq.qualification = new_qual
-        cq.save()
-
-    return success_response(
-        {"cq_id": cq.cq_id},
-        message="Candidate qualification updated",
+    serializer = CandidateQualificationSerializer(
+        item,
+        data=data,
+        partial=True,
+        context={"request": request},
     )
 
+    if serializer.is_valid():
+        serializer.save()
 
-# ============================================================
-# DELETE CANDIDATE QUALIFICATION
-# DELETE /api/candidate-qualifications/<cq_id>/delete/
-# ============================================================
-@csrf_exempt
-@require_http_methods(["DELETE"])
-def cand_qualification_delete(request, cq_id):
-    try:
-        cq = CandidateQualification.objects.get(pk=cq_id)
-    except CandidateQualification.DoesNotExist:
-        return error_response("Candidate qualification not found", status=404)
+        return Response({
+            "success": True,
+            "message": "Candidate qualification updated",
+            "data": serializer.data,
+        }, status=status.HTTP_200_OK)
 
-    cq.delete()
-    return success_response(message="Candidate qualification deleted")
+    return Response({
+        "success": False,
+        "message": "Validation failed",
+        "data": serializer.errors,
+    }, status=status.HTTP_400_BAD_REQUEST)
+
+
+# DELETE: Candidate ke profile se qualification remove karta hai.
+@api_view(["DELETE"])
+def candidate_qualification_delete(request, cq_id):
+
+    item = get_object_or_404(
+        CandidateQualification,
+        pk=cq_id,
+    )
+
+    item.delete()
+
+    return Response({
+        "success": True,
+        "message": "Candidate qualification deleted",
+        "data": None,
+    }, status=status.HTTP_200_OK)

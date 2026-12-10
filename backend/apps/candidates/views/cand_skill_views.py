@@ -1,150 +1,199 @@
-from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_http_methods
+
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+from rest_framework import status
+from django.shortcuts import get_object_or_404
 
 from apps.accounts.models import CandidateProfile
-from apps.candidates.models import CandidateSkill
 from apps.masterdata.models import Skill
-from utils.response import success_response, error_response
-from utils.validators import parse_json, require_fields
+from apps.candidates.models import CandidateSkill
+from apps.candidates.serializers.cand_skill_serializers import (
+    CandidateSkillSerializer,
+)
 
 
-# ============================================================
-# CREATE CANDIDATE SKILL
-# POST /api/candidate-skills/create/
-# Body: { candidate_id, skill_id }
-# ============================================================
-@csrf_exempt
-@require_http_methods(["POST"])
+# CREATE: Candidate ke profile mein skill add karta hai.
+@api_view(["POST"])
 def cand_skill_create(request):
-    data, err = parse_json(request)
-    if err:
-        return error_response(err, status=400)
 
-    err = require_fields(data, ["candidate_id", "skill_id"])
-    if err:
-        return error_response(err, status=400)
+    candidate_id = request.data.get("candidate_id")
+    skill_id = request.data.get("skill_id")
 
-    try:
-        candidate = CandidateProfile.objects.get(pk=data["candidate_id"])
-    except CandidateProfile.DoesNotExist:
-        return error_response("Candidate profile not found", status=404)
+    if not candidate_id or not skill_id:
+        return Response({
+            "success": False,
+            "message": "candidate_id and skill_id are required",
+            "data": None,
+        }, status=status.HTTP_400_BAD_REQUEST)
 
     try:
-        skill = Skill.objects.get(pk=data["skill_id"])
-    except Skill.DoesNotExist:
-        return error_response("Skill not found", status=404)
+        candidate = CandidateProfile.objects.get(pk=candidate_id)
+    except (CandidateProfile.DoesNotExist, ValueError, TypeError):
+        return Response({
+            "success": False,
+            "message": "Candidate profile not found",
+            "data": None,
+        }, status=status.HTTP_404_NOT_FOUND)
 
-    # Duplicate check (unique_together)
-    if CandidateSkill.objects.filter(candidate=candidate, skill=skill).exists():
-        return error_response("This candidate already has this skill", status=409)
+    try:
+        skill = Skill.objects.get(pk=skill_id)
+    except (Skill.DoesNotExist, ValueError, TypeError):
+        return Response({
+            "success": False,
+            "message": "Skill not found",
+            "data": None,
+        }, status=status.HTTP_404_NOT_FOUND)
 
-    cs = CandidateSkill.objects.create(candidate=candidate, skill=skill)
+    # Duplicate skill ko database mein save hone se rokta hai.
+    if CandidateSkill.objects.filter(
+        candidate=candidate,
+        skill=skill,
+    ).exists():
+        return Response({
+            "success": False,
+            "message": "Candidate already has this skill",
+            "data": None,
+        }, status=status.HTTP_409_CONFLICT)
 
-    return success_response(
-        {
-            "candidate_skill_id": cs.candidate_skill_id,
-            "candidate_id": cs.candidate.candidate_id,
-            "skill_id": cs.skill.skill_id,
-            "skill_name": cs.skill.skill_name,
-        },
-        message="Candidate skill created",
-        status=201,
+    data = request.data.copy()
+    data["skill"] = skill_id
+
+    serializer = CandidateSkillSerializer(
+        data=data,
+        context={"request": request},
     )
 
+    if serializer.is_valid():
+        serializer.save(candidate=candidate)
 
-# ============================================================
-# LIST CANDIDATE SKILLS
-# GET /api/candidate-skills/
-# ============================================================
-@require_http_methods(["GET"])
+        return Response({
+            "success": True,
+            "message": "Skill added successfully",
+            "data": serializer.data,
+        }, status=status.HTTP_201_CREATED)
+
+    return Response({
+        "success": False,
+        "message": "Validation failed",
+        "data": serializer.errors,
+    }, status=status.HTTP_400_BAD_REQUEST)
+
+
+# LIST: Tamam candidates ki skills retrieve karta hai.
+@api_view(["GET"])
 def cand_skill_list(request):
-    items = list(
-        CandidateSkill.objects.select_related("candidate", "skill").values(
-            "candidate_skill_id",
-            "candidate_id",
-            "skill_id",
-            "skill__skill_name",
-        )
-    )
-    # Format output (skill__skill_name → skill_name)
-    result = [
-        {
-            "candidate_skill_id": item["candidate_skill_id"],
-            "candidate_id": item["candidate_id"],
-            "skill_id": item["skill_id"],
-            "skill_name": item["skill__skill_name"],
-        }
-        for item in items
-    ]
-    return success_response(result, message="Candidate skills fetched")
+
+    items = CandidateSkill.objects.select_related(
+        "candidate",
+        "candidate__user",
+        "skill",
+    ).all()
+
+    serializer = CandidateSkillSerializer(items, many=True)
+
+    return Response({
+        "success": True,
+        "message": "Candidate skills fetched",
+        "data": serializer.data,
+    }, status=status.HTTP_200_OK)
 
 
-# ============================================================
-# GET ONE CANDIDATE SKILL
-# GET /api/candidate-skills/<candidate_skill_id>/
-# ============================================================
-@require_http_methods(["GET"])
+# DETAIL: Specific candidate skill ki details retrieve karta hai.
+@api_view(["GET"])
 def cand_skill_detail(request, candidate_skill_id):
-    try:
-        cs = CandidateSkill.objects.select_related("candidate", "skill").get(pk=candidate_skill_id)
-    except CandidateSkill.DoesNotExist:
-        return error_response("Candidate skill not found", status=404)
 
-    return success_response({
-        "candidate_skill_id": cs.candidate_skill_id,
-        "candidate_id": cs.candidate.candidate_id,
-        "full_name": cs.candidate.user.full_name,
-        "skill_id": cs.skill.skill_id,
-        "skill_name": cs.skill.skill_name,
-    }, message="Candidate skill fetched")
-
-
-# ============================================================
-# UPDATE CANDIDATE SKILL — change skill
-# PUT /api/candidate-skills/<candidate_skill_id>/update/
-# Body: { skill_id }
-# ============================================================
-@csrf_exempt
-@require_http_methods(["PUT", "PATCH"])
-def cand_skill_update(request, candidate_skill_id):
-    try:
-        cs = CandidateSkill.objects.get(pk=candidate_skill_id)
-    except CandidateSkill.DoesNotExist:
-        return error_response("Candidate skill not found", status=404)
-
-    data, err = parse_json(request)
-    if err:
-        return error_response(err, status=400)
-
-    if "skill_id" in data:
-        try:
-            new_skill = Skill.objects.get(pk=data["skill_id"])
-        except Skill.DoesNotExist:
-            return error_response("Skill not found", status=404)
-
-        if CandidateSkill.objects.filter(candidate=cs.candidate, skill=new_skill).exclude(pk=candidate_skill_id).exists():
-            return error_response("This candidate already has this skill", status=409)
-
-        cs.skill = new_skill
-        cs.save()
-
-    return success_response(
-        {"candidate_skill_id": cs.candidate_skill_id},
-        message="Candidate skill updated",
+    item = get_object_or_404(
+        CandidateSkill.objects.select_related(
+            "candidate",
+            "candidate__user",
+            "skill",
+        ),
+        pk=candidate_skill_id,
     )
 
+    serializer = CandidateSkillSerializer(item)
 
-# ============================================================
-# DELETE CANDIDATE SKILL
-# DELETE /api/candidate-skills/<candidate_skill_id>/delete/
-# ============================================================
-@csrf_exempt
-@require_http_methods(["DELETE"])
+    return Response({
+        "success": True,
+        "message": "Candidate skill fetched",
+        "data": serializer.data,
+    }, status=status.HTTP_200_OK)
+
+
+# UPDATE: Existing candidate skill update karta hai.
+@api_view(["PUT", "PATCH"])
+def cand_skill_update(request, candidate_skill_id):
+
+    item = get_object_or_404(
+        CandidateSkill,
+        pk=candidate_skill_id,
+    )
+
+    data = request.data.copy()
+
+    # Legacy request field skill_id ko serializer field skill se map karta hai.
+    if "skill_id" in data:
+        data["skill"] = data.pop("skill_id")
+
+    # Agar skill change ho rahi hai to duplicate check karta hai.
+    new_skill_id = data.get("skill")
+
+    if new_skill_id:
+        try:
+            new_skill = Skill.objects.get(pk=new_skill_id)
+        except (Skill.DoesNotExist, ValueError, TypeError):
+            return Response({
+                "success": False,
+                "message": "Skill not found",
+                "data": None,
+            }, status=status.HTTP_404_NOT_FOUND)
+
+        if CandidateSkill.objects.filter(
+            candidate=item.candidate,
+            skill=new_skill,
+        ).exclude(pk=item.pk).exists():
+            return Response({
+                "success": False,
+                "message": "Candidate already has this skill",
+                "data": None,
+            }, status=status.HTTP_409_CONFLICT)
+
+    serializer = CandidateSkillSerializer(
+        item,
+        data=data,
+        partial=True,
+        context={"request": request},
+    )
+
+    if serializer.is_valid():
+        serializer.save()
+
+        return Response({
+            "success": True,
+            "message": "Candidate skill updated",
+            "data": serializer.data,
+        }, status=status.HTTP_200_OK)
+
+    return Response({
+        "success": False,
+        "message": "Validation failed",
+        "data": serializer.errors,
+    }, status=status.HTTP_400_BAD_REQUEST)
+
+
+# DELETE: Candidate ke profile se skill remove karta hai.
+@api_view(["DELETE"])
 def cand_skill_delete(request, candidate_skill_id):
-    try:
-        cs = CandidateSkill.objects.get(pk=candidate_skill_id)
-    except CandidateSkill.DoesNotExist:
-        return error_response("Candidate skill not found", status=404)
 
-    cs.delete()
-    return success_response(message="Candidate skill deleted")
+    item = get_object_or_404(
+        CandidateSkill,
+        pk=candidate_skill_id,
+    )
+
+    item.delete()
+
+    return Response({
+        "success": True,
+        "message": "Candidate skill deleted",
+        "data": None,
+    }, status=status.HTTP_200_OK)

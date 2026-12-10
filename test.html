@@ -4,214 +4,111 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>JobNest - Masterdata API Testing</title>
+    <title>JobNest - Candidates API Tester</title>
 
     <style>
         * {
-            margin: 0;
-            padding: 0;
             box-sizing: border-box;
             font-family: Arial, sans-serif;
         }
 
         body {
-            background: #f3f5f9;
-            color: #202938;
+            margin: 0;
             padding: 25px;
+            background: #f1f5f9;
+            color: #1e293b;
         }
 
         .container {
-            max-width: 1150px;
+            max-width: 950px;
             margin: auto;
-        }
-
-        .header {
-            background: #172554;
-            color: white;
+            background: white;
             padding: 25px;
             border-radius: 12px;
-            margin-bottom: 22px;
+            box-shadow: 0 4px 15px #00000012;
         }
 
-        .header h1 {
-            margin-bottom: 8px;
+        h1 {
+            text-align: center;
+            color: #1d4ed8;
         }
 
-        .header p {
-            color: #cbd5e1;
+        .field {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 7px;
+            font-weight: bold;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
             font-size: 14px;
         }
 
-        .card {
-            background: white;
-            padding: 22px;
-            border-radius: 12px;
-            margin-bottom: 20px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        textarea {
+            min-height: 180px;
+            resize: vertical;
+            font-family: monospace;
         }
 
-        h2 {
-            font-size: 19px;
-            margin-bottom: 17px;
-        }
-
-        .config-grid {
+        .row {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 15px;
         }
 
-        label {
-            display: block;
-            font-size: 13px;
-            font-weight: bold;
-            margin-bottom: 7px;
-        }
-
-        input {
-            width: 100%;
-            padding: 11px;
-            border: 1px solid #cbd5e1;
-            border-radius: 7px;
-            outline: none;
-        }
-
-        input:focus {
-            border-color: #2563eb;
-        }
-
-        .tabs {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-            margin-bottom: 20px;
-        }
-
-        .tab {
-            padding: 12px 22px;
-            background: white;
-            border: 1px solid #d1d5db;
-            border-radius: 7px;
-            cursor: pointer;
-            font-weight: bold;
-        }
-
-        .tab.active {
-            background: #172554;
-            color: white;
-            border-color: #172554;
-        }
-
-        .form-grid {
-            display: grid;
-            grid-template-columns: 1fr auto auto;
-            gap: 12px;
-            align-items: end;
-        }
-
         button {
-            padding: 11px 16px;
+            padding: 12px 22px;
             border: none;
-            border-radius: 7px;
-            cursor: pointer;
-            font-weight: bold;
-        }
-
-        button:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-        }
-
-        .primary {
+            border-radius: 6px;
             background: #2563eb;
             color: white;
+            cursor: pointer;
+            font-weight: bold;
         }
 
-        .secondary {
-            background: #64748b;
-            color: white;
+        button:hover {
+            background: #1d4ed8;
         }
 
-        .success {
-            background: #15803d;
-            color: white;
+        .send-btn {
+            width: 100%;
+            margin-top: 10px;
+            font-size: 16px;
         }
 
-        .danger {
-            background: #dc2626;
-            color: white;
-        }
-
-        .warning {
-            background: #d97706;
-            color: white;
-        }
-
-        .table-wrapper {
+        .response {
+            margin-top: 25px;
+            padding: 15px;
+            background: #0f172a;
+            color: #e2e8f0;
+            border-radius: 8px;
             overflow-x: auto;
         }
 
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            min-width: 600px;
-        }
-
-        th, td {
-            padding: 13px;
-            text-align: left;
-            border-bottom: 1px solid #e5e7eb;
-            font-size: 13px;
-        }
-
-        th {
-            background: #f1f5f9;
-        }
-
-        .actions {
-            display: flex;
-            gap: 6px;
-            flex-wrap: wrap;
-        }
-
-        .actions button {
-            padding: 7px 10px;
-            font-size: 11px;
-        }
-
-        .response-box {
-            background: #111827;
-            color: #86efac;
-            padding: 17px;
-            border-radius: 8px;
-            min-height: 120px;
-            max-height: 350px;
-            overflow: auto;
+        pre {
             white-space: pre-wrap;
-            overflow-wrap: anywhere;
-            font-family: Consolas, monospace;
-            font-size: 13px;
+            word-break: break-word;
         }
 
         .status {
-            margin-top: 12px;
-            font-size: 13px;
             font-weight: bold;
+            margin-bottom: 10px;
         }
 
-        .muted {
+        .note {
             color: #64748b;
-            font-size: 12px;
-            margin-top: 7px;
+            font-size: 13px;
         }
 
-        @media(max-width: 700px) {
-            body {
-                padding: 12px;
-            }
-
-            .config-grid,
-            .form-grid {
+        @media(max-width: 600px) {
+            .row {
                 grid-template-columns: 1fr;
             }
         }
@@ -222,738 +119,325 @@
 
 <div class="container">
 
-    <!-- HEADER -->
-    <div class="header">
-        <h1>JobNest Masterdata Testing</h1>
-        <p>Test Skills, Qualifications and Languages APIs</p>
-    </div>
+    <h1>JobNest Candidates API Tester</h1>
 
+    <p class="note">
+        Test Candidate Experience, Skills, Qualifications,
+        Languages and Resume APIs.
+    </p>
 
-    <!-- API CONFIGURATION -->
-    <div class="card">
-
-        <h2>API Configuration</h2>
-
-        <div class="config-grid">
-
-            <div>
-                <label>API Base URL</label>
-                <input
-                    type="text"
-                    id="apiBase"
-                    value="http://127.0.0.1:8000/api"
-                    placeholder="http://127.0.0.1:8000/api"
-                >
-                <p class="muted">
-                    Example: http://127.0.0.1:8000/api
-                </p>
-            </div>
-
-            <div>
-                <label>JWT Access Token (Optional)</label>
-                <input
-                    type="password"
-                    id="accessToken"
-                    placeholder="Enter access token if required"
-                >
-            </div>
-
-        </div>
-
-    </div>
-
-
-    <!-- RESOURCE TABS -->
-    <div class="tabs">
-
-        <button class="tab active" data-resource="skills">
-            Skills
-        </button>
-
-        <button class="tab" data-resource="qualifications">
-            Qualifications
-        </button>
-
-        <button class="tab" data-resource="languages">
-            Languages
-        </button>
-
-    </div>
-
-
-    <!-- CREATE / UPDATE FORM -->
-    <div class="card">
-
-        <h2 id="formTitle">Create Skill</h2>
-
-        <form id="recordForm">
-
-            <div class="form-grid">
-
-                <div>
-                    <label id="fieldLabel">Skill Name</label>
-
-                    <input
-                        type="text"
-                        id="recordName"
-                        placeholder="Enter skill name"
-                        required
-                    >
-                </div>
-
-                <button type="submit" class="primary" id="submitBtn">
-                    Create
-                </button>
-
-                <button
-                    type="button"
-                    class="secondary"
-                    id="cancelBtn"
-                    style="display:none"
-                >
-                    Cancel
-                </button>
-
-            </div>
-
-        </form>
-
-        <div class="status" id="formStatus"></div>
-
-    </div>
-
-
-    <!-- TABLE -->
-    <div class="card">
-
-        <h2 id="tableTitle">Skills List</h2>
-
-        <button
-            class="success"
-            id="refreshBtn"
-            style="margin-bottom:15px"
+    <!-- API Base URL -->
+    <div class="field">
+        <label>API Base URL</label>
+        <input
+            type="text"
+            id="baseUrl"
+            value="http://127.0.0.1:8000/api"
         >
-            Refresh Records
-        </button>
+    </div>
 
-        <div class="table-wrapper">
+    <!-- Select Module -->
+    <div class="row">
 
-            <table>
+        <div class="field">
+            <label>Select Module</label>
 
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Name</th>
-                        <th>Created At</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
+            <select id="module" onchange="updateEndpoint()">
+                <option value="experiences">Candidate Experience</option>
+                <option value="candidate-skills">Candidate Skills</option>
+                <option value="candidate-qualifications">
+                    Candidate Qualifications
+                </option>
+                <option value="candidate-languages">Candidate Languages</option>
+                <option value="resumes">Resume</option>
+            </select>
+        </div>
 
-                <tbody id="tableBody">
+        <!-- Select Operation -->
+        <div class="field">
+            <label>Select Operation</label>
 
-                    <tr>
-                        <td colspan="4">Loading records...</td>
-                    </tr>
-
-                </tbody>
-
-            </table>
-
+            <select id="operation" onchange="updateEndpoint()">
+                <option value="list">GET - List</option>
+                <option value="create">POST - Create</option>
+                <option value="detail">GET - Detail</option>
+                <option value="update">PUT - Update</option>
+                <option value="partial">PATCH - Partial Update</option>
+                <option value="delete">DELETE - Delete</option>
+            </select>
         </div>
 
     </div>
 
+    <!-- Record ID -->
+    <div class="field">
+        <label>Record ID (Detail / Update / Delete)</label>
 
-    <!-- API RESPONSE -->
-    <div class="card">
+        <input
+            type="number"
+            id="recordId"
+            placeholder="Enter record ID"
+            oninput="updateEndpoint()"
+        >
+    </div>
 
-        <h2>API Response</h2>
+    <!-- Endpoint -->
+    <div class="field">
+        <label>API Endpoint</label>
 
-        <div class="response-box" id="responseBox">
-            API responses will appear here...
-        </div>
+        <input type="text" id="endpoint">
+    </div>
 
+    <!-- Request Body -->
+    <div class="field" id="bodySection">
+        <label>Request Body (JSON)</label>
+
+        <textarea id="requestBody" spellcheck="false"></textarea>
+    </div>
+
+    <!-- Resume File -->
+    <div class="field" id="fileSection" style="display:none;">
+        <label>Upload Resume File</label>
+        <input type="file" id="resumeFile" accept=".pdf,.docx">
+    </div>
+
+    <!-- Send Button -->
+    <button class="send-btn" onclick="sendRequest()">
+        Send API Request
+    </button>
+
+    <!-- Response -->
+    <div class="response">
+        <div class="status" id="status">Response will appear here</div>
+        <pre id="response">Waiting for request...</pre>
     </div>
 
 </div>
 
-
 <script>
 
-    // =====================================================
-    // RESOURCE CONFIGURATION
-    // =====================================================
-
-    const resources = {
-
-        skills: {
-            label: "Skill",
-            endpoint: "skills",
-            idKey: "skill_id",
-            nameKey: "skill_name"
-        },
-
-        qualifications: {
-            label: "Qualification",
-            endpoint: "qualifications",
-            idKey: "qualification_id",
-            nameKey: "qualification_name"
-        },
-
-        languages: {
-            label: "Language",
-            endpoint: "languages",
-            idKey: "lang_id",
-            nameKey: "language_name"
-        }
-
+    // Resource ID parameter names
+    const idParameters = {
+        "experiences": "exp_id",
+        "candidate-skills": "candidate_skill_id",
+        "candidate-qualifications": "cq_id",
+        "candidate-languages": "cand_lang_id",
+        "resumes": "resume_id"
     };
 
+    // Generate endpoint based on selected module and operation
+    function updateEndpoint() {
 
-    let activeResource = "skills";
-    let editingId = null;
+        const module = document.getElementById("module").value;
+        const operation = document.getElementById("operation").value;
+        const recordId = document.getElementById("recordId").value;
 
+        let endpoint = "";
 
-    // =====================================================
-    // DOM ELEMENTS
-    // =====================================================
+        if (operation === "list") {
+            endpoint = `${module}/`;
+        }
 
-    const apiBase = document.getElementById("apiBase");
-    const accessToken = document.getElementById("accessToken");
+        else if (operation === "create") {
+            endpoint = `${module}/create/`;
+        }
 
-    const recordForm = document.getElementById("recordForm");
-    const recordName = document.getElementById("recordName");
+        else if (operation === "detail") {
+            endpoint = `${module}/${recordId || "{id}"}/`;
+        }
 
-    const formTitle = document.getElementById("formTitle");
-    const fieldLabel = document.getElementById("fieldLabel");
-    const submitBtn = document.getElementById("submitBtn");
-    const cancelBtn = document.getElementById("cancelBtn");
+        else if (operation === "update") {
+            endpoint = `${module}/${recordId || "{id}"}/update/`;
+        }
 
-    const tableTitle = document.getElementById("tableTitle");
-    const tableBody = document.getElementById("tableBody");
+        else if (operation === "partial") {
+            endpoint = `${module}/${recordId || "{id}"}/update/`;
+        }
 
-    const responseBox = document.getElementById("responseBox");
-    const formStatus = document.getElementById("formStatus");
+        else if (operation === "delete") {
+            endpoint = `${module}/${recordId || "{id}"}/delete/`;
+        }
 
+        document.getElementById("endpoint").value = endpoint;
 
-    // =====================================================
-    // API URL
-    // =====================================================
-
-    function getBaseURL() {
-
-        return apiBase.value.trim().replace(/\/+$/, "");
-
-    }
-
-
-    function getCollectionURL() {
-
-        const resource = resources[activeResource];
-
-        return `${getBaseURL()}/${resource.endpoint}/`;
-
-    }
-
-
-    function getDetailURL(id) {
-
-        return `${getCollectionURL()}${encodeURIComponent(id)}/`;
-
-    }
-
-
-    // =====================================================
-    // API REQUEST FUNCTION
-    // =====================================================
-
-    async function apiRequest(url, method = "GET", payload = null) {
-
-        const headers = {
-            "Accept": "application/json"
+        // Set appropriate HTTP method
+        const methods = {
+            list: "GET",
+            create: "POST",
+            detail: "GET",
+            update: "PUT",
+            partial: "PATCH",
+            delete: "DELETE"
         };
 
-        if (payload !== null) {
-            headers["Content-Type"] = "application/json";
-        }
+        // Update body visibility
+        const isBody = ["create", "update", "partial"].includes(operation);
 
-        const token = accessToken.value.trim();
+        document.getElementById("bodySection").style.display =
+            isBody ? "block" : "none";
 
-        if (token) {
-            headers["Authorization"] = `Bearer ${token}`;
-        }
+        // Resume create/update requires multipart file upload
+        const isResume = module === "resumes" &&
+            ["create", "update", "partial"].includes(operation);
 
-        const options = {
-            method,
-            headers,
-            credentials: "include"
-        };
+        document.getElementById("fileSection").style.display =
+            isResume ? "block" : "none";
 
-        if (payload !== null) {
-            options.body = JSON.stringify(payload);
-        }
-
-        const response = await fetch(url, options);
-
-        const rawText = await response.text();
-
-        let body;
-
-        try {
-            body = rawText ? JSON.parse(rawText) : null;
-        } catch {
-            body = { raw_response: rawText };
-        }
-
-        responseBox.textContent =
-            `Method: ${method}\n` +
-            `URL: ${url}\n` +
-            `Status: ${response.status}\n\n` +
-            JSON.stringify(body, null, 4);
-
-        return {
-            ok: response.ok,
-            status: response.status,
-            body
-        };
-
+        // Set default request examples
+        setDefaultBody(module, operation);
     }
 
-
-    // =====================================================
-    // RESPONSE ERROR HANDLING
-    // =====================================================
-
-    function showError(error) {
-
-        responseBox.textContent =
-            "Request Error:\n\n" + String(error);
-
-        formStatus.textContent =
-            "Request failed. Check the API response.";
-
-        formStatus.style.color = "#dc2626";
-
-    }
-
-
-    // =====================================================
-    // LOAD RECORDS
-    // =====================================================
-
-    async function loadRecords() {
-
-        tableBody.innerHTML = `
-            <tr>
-                <td colspan="4">Loading...</td>
-            </tr>
-        `;
-
-        try {
-
-            const result = await apiRequest(
-                getCollectionURL(),
-                "GET"
-            );
-
-            if (!result.ok) {
-                throw new Error(
-                    result.body?.message || `HTTP ${result.status}`
-                );
-            }
-
-            const records = result.body?.data;
-
-            if (!Array.isArray(records)) {
-                throw new Error(
-                    "Expected a list in response.data"
-                );
-            }
-
-            renderTable(records);
-
-        } catch (error) {
-
-            tableBody.innerHTML = `
-                <tr>
-                    <td colspan="4">Unable to load records.</td>
-                </tr>
-            `;
-
-            showError(error);
-
-        }
-
-    }
-
-
-    // =====================================================
-    // RENDER TABLE
-    // =====================================================
-
-    function escapeHTML(value) {
-
-        return String(value ?? "").replace(/[&<>"']/g, char => ({
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#039;"
-        })[char]);
-
-    }
-
-
-    function renderTable(records) {
-
-        const resource = resources[activeResource];
-
-        if (records.length === 0) {
-
-            tableBody.innerHTML = `
-                <tr>
-                    <td colspan="4">No records found.</td>
-                </tr>
-            `;
-
-            return;
-
-        }
-
-        tableBody.innerHTML = records.map(record => {
-
-            const id = record[resource.idKey];
-            const name = record[resource.nameKey];
-            const createdAt = record.created_at;
-
-            return `
-                <tr>
-
-                    <td>${escapeHTML(id)}</td>
-
-                    <td>${escapeHTML(name)}</td>
-
-                    <td>${escapeHTML(createdAt)}</td>
-
-                    <td>
-
-                        <div class="actions">
-
-                            <button
-                                class="secondary"
-                                data-action="view"
-                                data-id="${escapeHTML(id)}"
-                            >
-                                View
-                            </button>
-
-                            <button
-                                class="warning"
-                                data-action="edit"
-                                data-id="${escapeHTML(id)}"
-                            >
-                                Edit
-                            </button>
-
-                            <button
-                                class="danger"
-                                data-action="delete"
-                                data-id="${escapeHTML(id)}"
-                            >
-                                Delete
-                            </button>
-
-                        </div>
-
-                    </td>
-
-                </tr>
-            `;
-
-        }).join("");
-
-    }
-
-
-    // =====================================================
-    // TAB SWITCHING
-    // =====================================================
-
-    document.querySelectorAll(".tab").forEach(tab => {
-
-        tab.addEventListener("click", () => {
-
-            document.querySelectorAll(".tab").forEach(item => {
-                item.classList.remove("active");
-            });
-
-            tab.classList.add("active");
-
-            activeResource = tab.dataset.resource;
-
-            const resource = resources[activeResource];
-
-            tableTitle.textContent = resource.label + "s List";
-            formTitle.textContent = "Create " + resource.label;
-            fieldLabel.textContent = resource.label + " Name";
-
-            recordName.placeholder =
-                "Enter " + resource.label.toLowerCase() + " name";
-
-            resetForm();
-
-            loadRecords();
-
-        });
-
-    });
-
-
-    // =====================================================
-    // RESET FORM
-    // =====================================================
-
-    function resetForm() {
-
-        editingId = null;
-
-        recordForm.reset();
-
-        const resource = resources[activeResource];
-
-        formTitle.textContent = "Create " + resource.label;
-        submitBtn.textContent = "Create";
-        submitBtn.className = "primary";
-
-        cancelBtn.style.display = "none";
-
-        formStatus.textContent = "";
-
-    }
-
-
-    cancelBtn.addEventListener("click", resetForm);
-
-
-    // =====================================================
-    // CREATE / UPDATE RECORD
-    // =====================================================
-
-    recordForm.addEventListener("submit", async event => {
-
-        event.preventDefault();
-
-        const resource = resources[activeResource];
-
-        const name = recordName.value.trim();
-
-        if (!name) {
-            formStatus.textContent = "Name cannot be empty.";
-            formStatus.style.color = "#dc2626";
+    // Show example JSON according to selected module
+    function setDefaultBody(module, operation) {
+
+        if (!["create", "update", "partial"].includes(operation)) {
+            document.getElementById("requestBody").value = "";
             return;
         }
 
-        const payload = {
-            [resource.nameKey]: name
+        const examples = {
+
+            "experiences": {
+                candidate_id: 1,
+                company_name: "ABC Software House",
+                designation: "AI Engineer",
+                start_date: "2025-01-01",
+                end_date: "2026-01-01"
+            },
+
+            "candidate-skills": {
+                candidate_id: 1,
+                skill_id: 1
+            },
+
+            "candidate-qualifications": {
+                candidate_id: 1,
+                qualification_id: 1
+            },
+
+            "candidate-languages": {
+                candidate_id: 1,
+                lang_id: 1,
+                proficiency_lvl: "intermediate"
+            },
+
+            "resumes": {
+                candidate_id: 1
+            }
         };
 
-        let url;
-        let method;
+        document.getElementById("requestBody").value =
+            JSON.stringify(examples[module], null, 4);
+    }
 
-        if (editingId !== null) {
+    // Send HTTP request to Django API
+    async function sendRequest() {
 
-            url = getDetailURL(editingId);
-            method = "PATCH";
+        const baseUrl = document.getElementById("baseUrl").value
+            .replace(/\/+$/, "");
 
-        } else {
+        const endpoint = document.getElementById("endpoint").value;
 
-            url = getCollectionURL();
-            method = "POST";
+        const module = document.getElementById("module").value;
+        const operation = document.getElementById("operation").value;
 
-        }
+        const url = `${baseUrl}/${endpoint}`;
 
-        try {
+        const methods = {
+            list: "GET",
+            create: "POST",
+            detail: "GET",
+            update: "PUT",
+            partial: "PATCH",
+            delete: "DELETE"
+        };
 
-            submitBtn.disabled = true;
-            submitBtn.textContent = "Processing...";
+        const method = methods[operation];
 
-            const result = await apiRequest(
-                url,
-                method,
-                payload
-            );
+        const responseBox = document.getElementById("response");
+        const statusBox = document.getElementById("status");
 
-            if (!result.ok) {
-
-                formStatus.textContent =
-                    result.body?.message ||
-                    "Request failed with status " + result.status;
-
-                formStatus.style.color = "#dc2626";
-
-                return;
-
-            }
-
-            formStatus.textContent = editingId !== null
-                ? resource.label + " updated successfully!"
-                : resource.label + " created successfully!";
-
-            formStatus.style.color = "#15803d";
-
-            resetForm();
-
-            await loadRecords();
-
-        } catch (error) {
-
-            showError(error);
-
-        } finally {
-
-            submitBtn.disabled = false;
-
-            if (editingId === null) {
-                submitBtn.textContent = "Create";
-            }
-
-        }
-
-    });
-
-
-    // =====================================================
-    // TABLE ACTIONS
-    // =====================================================
-
-    tableBody.addEventListener("click", async event => {
-
-        const button = event.target.closest("button[data-action]");
-
-        if (!button) return;
-
-        const action = button.dataset.action;
-        const id = button.dataset.id;
+        responseBox.textContent = "Sending request...";
+        statusBox.textContent = "Processing...";
 
         try {
 
-            // VIEW RECORD
-            if (action === "view") {
+            const options = {
+                method: method,
+                headers: {}
+            };
 
-                const result = await apiRequest(
-                    getDetailURL(id),
-                    "GET"
+            // Resume uploads use multipart/form-data
+            const isResume = module === "resumes" &&
+                ["create", "update", "partial"].includes(operation);
+
+            if (isResume) {
+
+                const formData = new FormData();
+
+                const jsonData = JSON.parse(
+                    document.getElementById("requestBody").value || "{}"
                 );
 
-                return;
-
-            }
-
-
-            // EDIT RECORD
-            if (action === "edit") {
-
-                const result = await apiRequest(
-                    getDetailURL(id),
-                    "GET"
-                );
-
-                if (!result.ok) {
-                    throw new Error(
-                        result.body?.message || "Unable to fetch record."
-                    );
-                }
-
-                const resource = resources[activeResource];
-                const record = result.body?.data;
-
-                if (!record) {
-                    throw new Error("Record data not found.");
-                }
-
-                editingId = record[resource.idKey];
-
-                recordName.value = record[resource.nameKey] || "";
-
-                formTitle.textContent =
-                    "Update " + resource.label;
-
-                submitBtn.textContent = "Update";
-                submitBtn.className = "warning";
-
-                cancelBtn.style.display = "inline-block";
-
-                formStatus.textContent =
-                    "Editing record ID: " + editingId;
-
-                formStatus.style.color = "#d97706";
-
-                window.scrollTo({
-                    top: 0,
-                    behavior: "smooth"
+                Object.entries(jsonData).forEach(([key, value]) => {
+                    formData.append(key, value);
                 });
 
-                return;
+                const file = document.getElementById("resumeFile").files[0];
 
-            }
-
-
-            // DELETE RECORD
-            if (action === "delete") {
-
-                const confirmed = confirm(
-                    `Are you sure you want to delete this record? ID: ${id}`
-                );
-
-                if (!confirmed) return;
-
-                const result = await apiRequest(
-                    getDetailURL(id),
-                    "DELETE"
-                );
-
-                if (!result.ok) {
-                    throw new Error(
-                        result.body?.message || "Delete failed."
-                    );
+                if (file) {
+                    formData.append("file", file);
                 }
 
-                resetForm();
-
-                await loadRecords();
-
-                formStatus.textContent =
-                    resources[activeResource].label +
-                    " deleted successfully!";
-
-                formStatus.style.color = "#15803d";
+                options.body = formData;
 
             }
 
-        } catch (error) {
+            // Normal JSON requests
+            else if (["POST", "PUT", "PATCH"].includes(method)) {
 
-            showError(error);
+                const body = document.getElementById("requestBody").value;
+
+                options.headers["Content-Type"] = "application/json";
+                options.body = body || "{}";
+            }
+
+            // Send request
+            const response = await fetch(url, options);
+
+            const responseText = await response.text();
+
+            let result;
+
+            try {
+                result = JSON.parse(responseText);
+            } catch {
+                result = responseText;
+            }
+
+            statusBox.textContent =
+                `HTTP Status: ${response.status} ${response.statusText}`;
+
+            responseBox.textContent =
+                typeof result === "string"
+                    ? result
+                    : JSON.stringify(result, null, 4);
 
         }
 
-    });
+        catch (error) {
 
+            statusBox.textContent = "Request Failed";
 
-    // =====================================================
-    // REFRESH BUTTON
-    // =====================================================
+            responseBox.textContent =
+                error.message +
+                "\n\nCheck your Django server, API URL and CORS configuration.";
 
-    document.getElementById("refreshBtn").addEventListener(
-        "click",
-        loadRecords
-    );
+        }
+    }
 
-
-    // =====================================================
-    // INITIAL LOAD
-    // =====================================================
-
-    loadRecords();
+    // Initialize dashboard
+    updateEndpoint();
 
 </script>
 

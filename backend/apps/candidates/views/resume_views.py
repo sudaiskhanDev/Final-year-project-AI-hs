@@ -1,143 +1,146 @@
-import os
 
-from django.conf import settings
-from django.core.files.storage import default_storage
-from django.core.files.base import ContentFile
-from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_http_methods
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+from rest_framework import status
+from django.shortcuts import get_object_or_404
 
 from apps.accounts.models import CandidateProfile
 from apps.candidates.models import Resume
-from utils.response import success_response, error_response
-# ============================================================
-# CREATE RESUME
-# POST /api/resumes/create/
-# Body: { candidate_id, file_name, file_path }
-# ============================================================
+from apps.candidates.serializers.resume_serializers import (
+    ResumeSerializer,
+)
 
-# ============================================================
-# CREATE RESUME — with file upload (multipart/form-data)
-# POST /api/resumes/create/
-# Form fields: candidate_id, file (file input)
-# ============================================================
-@csrf_exempt
-@require_http_methods(["POST"])
+
+# CREATE: Candidate ka resume upload karke database mein record create karta hai.
+@api_view(["POST"])
 def resume_create(request):
-    candidate_id = request.POST.get("candidate_id")
-    uploaded_file = request.FILES.get("file")
+
+    candidate_id = request.data.get("candidate_id")
 
     if not candidate_id:
-        return error_response("candidate_id is required", status=400)
+        return Response({
+            "success": False,
+            "message": "candidate_id is required",
+            "data": None,
+        }, status=status.HTTP_400_BAD_REQUEST)
 
-    if not uploaded_file:
-        return error_response("file is required", status=400)
-
+    # Candidate profile verify karta hai.
     try:
         candidate = CandidateProfile.objects.get(pk=candidate_id)
-    except CandidateProfile.DoesNotExist:
-        return error_response("Candidate profile not found", status=404)
+    except (CandidateProfile.DoesNotExist, ValueError, TypeError):
+        return Response({
+            "success": False,
+            "message": "Candidate profile not found",
+            "data": None,
+        }, status=status.HTTP_404_NOT_FOUND)
 
-    # File ko media/resumes/ mein save karo
-    save_path = os.path.join("resumes", uploaded_file.name)
-    saved_path = default_storage.save(save_path, ContentFile(uploaded_file.read()))
-
-    # Public URL
-    file_url = settings.MEDIA_URL + saved_path
-
-    resume = Resume.objects.create(
-        candidate=candidate,
-        file_name=uploaded_file.name,
-        file_path=file_url,
+    # Serializer file type aur file size validate karega.
+    serializer = ResumeSerializer(
+        data=request.data,
+        context={"request": request},
     )
 
-    return success_response(
-        {
-            "resume_id": resume.resume_id,
-            "candidate_id": resume.candidate.candidate_id,
-            "file_name": resume.file_name,
-            "file_path": resume.file_path,
-            "uploaded_at": resume.uploaded_at,
-        },
-        message="Resume uploaded",
-        status=201,
-    )
+    if serializer.is_valid():
+        serializer.save(candidate=candidate)
+
+        return Response({
+            "success": True,
+            "message": "Resume uploaded successfully",
+            "data": serializer.data,
+        }, status=status.HTTP_201_CREATED)
+
+    return Response({
+        "success": False,
+        "message": "Validation failed",
+        "data": serializer.errors,
+    }, status=status.HTTP_400_BAD_REQUEST)
 
 
-# ============================================================
-# LIST RESUMES
-# GET /api/resumes/
-# ============================================================
-@require_http_methods(["GET"])
+# LIST: Database mein mojood tamam resumes retrieve karta hai.
+@api_view(["GET"])
 def resume_list(request):
-    resumes = list(
-        Resume.objects.values(
-            "resume_id", "candidate_id", "file_name", "file_path", "uploaded_at",
-        )
-    )
-    return success_response(resumes, message="Resumes fetched")
+
+    items = Resume.objects.select_related(
+        "candidate",
+        "candidate__user",
+    ).all()
+
+    serializer = ResumeSerializer(items, many=True)
+
+    return Response({
+        "success": True,
+        "message": "Resumes fetched",
+        "data": serializer.data,
+    }, status=status.HTTP_200_OK)
 
 
-# ============================================================
-# GET ONE RESUME
-# GET /api/resumes/<resume_id>/
-# ============================================================
-@require_http_methods(["GET"])
+# DETAIL: Resume ID ke through specific resume ki details retrieve karta hai.
+@api_view(["GET"])
 def resume_detail(request, resume_id):
-    try:
-        resume = Resume.objects.select_related("candidate").get(pk=resume_id)
-    except Resume.DoesNotExist:
-        return error_response("Resume not found", status=404)
 
-    return success_response({
-        "resume_id": resume.resume_id,
-        "candidate_id": resume.candidate.candidate_id,
-        "full_name": resume.candidate.user.full_name,
-        "email": resume.candidate.user.email,
-        "file_name": resume.file_name,
-        "file_path": resume.file_path,
-        "uploaded_at": resume.uploaded_at,
-    }, message="Resume fetched")
-
-
-# ============================================================
-# UPDATE RESUME
-# PUT /api/resumes/<resume_id>/update/
-# ============================================================
-@csrf_exempt
-@require_http_methods(["PUT", "PATCH"])
-def resume_update(request, resume_id):
-    try:
-        resume = Resume.objects.get(pk=resume_id)
-    except Resume.DoesNotExist:
-        return error_response("Resume not found", status=404)
-
-    data, err = parse_json(request)
-    if err:
-        return error_response(err, status=400)
-
-    if "file_name" in data:
-        resume.file_name = data["file_name"]
-    if "file_path" in data:
-        resume.file_path = data["file_path"]
-
-    resume.save()
-    return success_response(
-        {"resume_id": resume.resume_id},
-        message="Resume updated",
+    item = get_object_or_404(
+        Resume.objects.select_related(
+            "candidate",
+            "candidate__user",
+        ),
+        pk=resume_id,
     )
 
+    serializer = ResumeSerializer(item)
 
-# ============================================================
-# DELETE RESUME
-# DELETE /api/resumes/<resume_id>/delete/
-# ============================================================
-@csrf_exempt
-@require_http_methods(["DELETE"])
+    return Response({
+        "success": True,
+        "message": "Resume fetched",
+        "data": serializer.data,
+    }, status=status.HTTP_200_OK)
+
+
+# UPDATE: Existing resume record ko update karta hai.
+# Nayi file provide karne par serializer usay validate aur save karega.
+@api_view(["PUT", "PATCH"])
+def resume_update(request, resume_id):
+
+    item = get_object_or_404(
+        Resume,
+        pk=resume_id,
+    )
+
+    serializer = ResumeSerializer(
+        item,
+        data=request.data,
+        partial=True,
+        context={"request": request},
+    )
+
+    if serializer.is_valid():
+        serializer.save()
+
+        return Response({
+            "success": True,
+            "message": "Resume updated successfully",
+            "data": serializer.data,
+        }, status=status.HTTP_200_OK)
+
+    return Response({
+        "success": False,
+        "message": "Validation failed",
+        "data": serializer.errors,
+    }, status=status.HTTP_400_BAD_REQUEST)
+
+
+# DELETE: Database se resume record delete karta hai.
+@api_view(["DELETE"])
 def resume_delete(request, resume_id):
-    try:
-        resume = Resume.objects.get(pk=resume_id)
-    except Resume.DoesNotExist:
-        return error_response("Resume not found", status=404)
 
-    resume.delete()
-    return success_response(message="Resume deleted")
+    item = get_object_or_404(
+        Resume,
+        pk=resume_id,
+    )
+
+    item.delete()
+
+    return Response({
+        "success": True,
+        "message": "Resume deleted successfully",
+        "data": None,
+    }, status=status.HTTP_200_OK)
