@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Services APIs Tester</title>
+    <title>Workflows APIs Tester</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -57,7 +57,7 @@
             margin-bottom: 16px;
         }
         .card h3 { margin: 0 0 12px; color: #38bdf8; font-size: 15px; }
-        .card .method {
+        .method {
             display: inline-block;
             padding: 2px 8px;
             border-radius: 4px;
@@ -65,10 +65,9 @@
             font-weight: 700;
             margin-right: 8px;
             color: #fff;
+            background: #2563eb;
         }
-        .method.POST { background: #2563eb; }
 
-        .card textarea,
         .card input[type="text"],
         .card input[type="number"],
         .card input[type="file"] {
@@ -82,7 +81,6 @@
             font-family: 'Consolas', monospace;
             font-size: 13px;
         }
-        .card textarea { min-height: 80px; resize: vertical; }
 
         .btn {
             background: #0284c7;
@@ -135,77 +133,76 @@
 <body>
 <div class="container">
 
-    <h1>🤖 AI Services APIs Tester</h1>
+    <h1>🔗 Workflows APIs Tester</h1>
 
     <div class="config-box">
         <label>Base URL:</label>
-        <input type="text" id="baseUrl" value="http://127.0.0.1:8000/api/ai">
+        <input type="text" id="baseUrl" value="http://127.0.0.1:8000/api/workflows">
         <br><br>
         <label>Auth Token (optional):</label>
-        <input type="text" id="authToken" placeholder="Bearer token">
-    </div>
-
-    <div class="warn">
-        <strong>⚠️ Pehli baar model load slow hoga</strong> — T5 model RAM mein load hone mein 10-30 seconds lag sakte hain. Network tab mein wait karo.
+        <input type="text" id="authToken" placeholder="Bearer token (agar chahiye toh)">
     </div>
 
     <div class="help">
-        <strong>Note:</strong> Ye endpoints pehli baar call karne pe model load karega. Baad ke calls fast honge (cached in memory).
+        <strong>Note:</strong> Abhi permission classes nahi lagayi — token optional hai. Baad mein lagaoge toh yahan token daal dena.
     </div>
 
     <div class="tabs">
-        <div class="tab active" data-tab="genQuestion">Generate Question</div>
-        <div class="tab" data-tab="parseCvUpload">Parse CV (Upload)</div>
-        <div class="tab" data-tab="parseCvResumeId">Parse CV (Resume ID)</div>
-        <div class="tab" data-tab="scoreAnswer">Score Answer</div>
+        <div class="tab active" data-tab="applyJob">Apply Job</div>
+        <div class="tab" data-tab="evaluateApp">Evaluate Application</div>
     </div>
 
-    <!-- ============ GENERATE QUESTION ============ -->
-    <div class="panel active" id="genQuestion">
-        <div class="card">
-            <h3><span class="method POST">POST</span> Generate Interview Question</h3>
-            <input type="text" id="gq_job_title" placeholder="job_title" value="Backend Developer">
-            <textarea id="gq_job_description" placeholder="job_description">Django REST APIs, PostgreSQL, Docker</textarea>
-            <input type="text" id="gq_required_experience" placeholder="required_experience" value="2 years">
-            <input type="text" id="gq_skills" placeholder="skills (comma separated)" value="Python, Django, DRF, PostgreSQL">
-            <input type="text" id="gq_question_type" placeholder="question_type" value="Scenario">
-            <button class="btn" id="btn_gq" onclick="generateQuestion()">Generate Question</button>
-            <div class="response" id="res_gq"></div>
-        </div>
-    </div>
+    <!-- ============ APPLY JOB ============ -->
+    <div class="panel active" id="applyJob">
 
-    <!-- ============ PARSE CV (UPLOAD) ============ -->
-    <div class="panel" id="parseCvUpload">
         <div class="card">
-            <h3><span class="method POST">POST</span> Parse CV (Upload PDF/DOCX)</h3>
-            <input type="file" id="pcv_file" accept=".pdf,.docx">
-            <button class="btn" id="btn_pcv" onclick="parseCvUpload()">Parse CV</button>
-            <div class="response" id="res_pcv"></div>
-        </div>
-    </div>
-
-    <!-- ============ PARSE CV (RESUME ID) ============ -->
-    <div class="panel" id="parseCvResumeId">
-        <div class="card">
-            <h3><span class="method POST">POST</span> Parse CV by Resume ID</h3>
+            <h3><span class="method">POST</span> Apply Job — New CV Upload</h3>
             <div class="help" style="margin-top:0">
-                Ye endpoint **login required** hai (resume owner check). Token upar config mein daalo.
+                Naya resume upload karke apply karo. Server pe file save hogi (media/resumes/) + Resume + Application create honge.
             </div>
-            <input type="number" id="pcvi_resume_id" placeholder="resume_id" value="1">
-            <button class="btn" id="btn_pcvi" onclick="parseCvByResumeId()">Parse CV</button>
-            <div class="response" id="res_pcvi"></div>
+            <input type="number" id="aj_candidate_id" placeholder="candidate_id" value="1">
+            <input type="number" id="aj_job_id" placeholder="job_id" value="1">
+            <input type="file" id="aj_file" accept=".pdf,.docx">
+            <button class="btn" id="btn_aj_file" onclick="applyJobWithFile()">Apply with New CV</button>
+            <div class="response" id="res_aj_file"></div>
         </div>
+
+        <div class="card">
+            <h3><span class="method">POST</span> Apply Job — Existing Resume</h3>
+            <div class="help" style="margin-top:0">
+                Agar candidate ne pehle resume upload kiya hai, toh sirf <code>resume_id</code> se apply karo.
+            </div>
+            <input type="number" id="aj2_candidate_id" placeholder="candidate_id" value="1">
+            <input type="number" id="aj2_job_id" placeholder="job_id" value="1">
+            <input type="number" id="aj2_resume_id" placeholder="resume_id" value="1">
+            <button class="btn" id="btn_aj_resume" onclick="applyJobWithResume()">Apply with Existing CV</button>
+            <div class="response" id="res_aj_resume"></div>
+        </div>
+
     </div>
 
-    <!-- ============ SCORE ANSWER ============ -->
-    <div class="panel" id="scoreAnswer">
+    <!-- ============ EVALUATE APPLICATION ============ -->
+    <div class="panel" id="evaluateApp">
+
         <div class="card">
-            <h3><span class="method POST">POST</span> Score Answer (T5 model)</h3>
-            <textarea id="sa_question" placeholder="question">What is Django ORM and how does it work?</textarea>
-            <textarea id="sa_answer" placeholder="answer">Django ORM is an abstraction layer that lets you interact with the database using Python objects instead of raw SQL. It provides QuerySets, model classes, and migrations to manage schema changes.</textarea>
-            <button class="btn" id="btn_sa" onclick="scoreAnswer()">Score Answer</button>
-            <div class="response" id="res_sa"></div>
+            <h3><span class="method">POST</span> Evaluate Application (CV vs Job Scoring)</h3>
+            <div class="warn" style="margin-top:0">
+                ⚠️ Ye endpoint <strong>slow hai</strong> — CV parse + skill matching + scoring. <strong>5-30 seconds</strong> lag sakte hain. Button disable ho jayega, wait karo.
+            </div>
+            <input type="number" id="ea_application_id" placeholder="application_id" value="1">
+            <button class="btn" id="btn_ea" onclick="evaluateApplication()">Evaluate</button>
+            <div class="response" id="res_ea"></div>
         </div>
+
+        <div class="card">
+            <h3>💡 Testing Tips</h3>
+            <div class="help" style="margin-top:0">
+                <strong>Pehli baar:</strong> CV parse slow hoga (model load + parse).<br>
+                <strong>Dusri baar:</strong> Fast hoga (cached).<br>
+                <strong>Error aaye:</strong> Server console (terminal) check karo — traceback milega.
+            </div>
+        </div>
+
     </div>
 
 </div>
@@ -236,13 +233,13 @@
     async function callApi(method, endpoint, body, resultEl, isFormData = false, btnEl = null) {
         if (btnEl) { btnEl.disabled = true; btnEl.textContent = '⏳ Please wait...'; }
         resultEl.className = 'response';
-        resultEl.textContent = '⏳ Sending ' + method + ' ' + endpoint + ' ...\n\n(Agar pehli baar model load ho raha hai, 10-30 seconds lag sakte hain)';
+        resultEl.textContent = '⏳ Sending ' + method + ' ' + endpoint + ' ...\n\n(Agar evaluate hai toh 5-30 seconds lag sakte hain)';
 
         const url = baseUrl() + endpoint;
         const opts = { method, headers: authHeaders() };
 
         if (isFormData) {
-            opts.body = body;   // FormData — no Content-Type header
+            opts.body = body;   // FormData — no Content-Type
         } else if (body !== undefined && body !== null) {
             opts.headers['Content-Type'] = 'application/json';
             opts.body = JSON.stringify(body);
@@ -268,53 +265,52 @@
                 `Check:\n` +
                 `1) Django server chal raha hai? (${baseUrl()})\n` +
                 `2) CORS settings.py mein laga hai?\n` +
-                `3) ai_models/scorer_model/ folder mein model files hain?\n` +
-                `4) torch + transformers installed hain?`;
+                `3) URL correct hai?`;
         } finally {
             if (btnEl) { btnEl.disabled = false; btnEl.textContent = btnEl.dataset.originalText || 'Send'; }
         }
     }
 
-    // Save original button text
     document.querySelectorAll('.btn').forEach(b => b.dataset.originalText = b.textContent);
 
-    // ============ GENERATE QUESTION ============
-    function generateQuestion() {
-        const body = {
-            job_title: document.getElementById('gq_job_title').value,
-            job_description: document.getElementById('gq_job_description').value,
-            required_experience: document.getElementById('gq_required_experience').value,
-            skills: document.getElementById('gq_skills').value,
-            question_type: document.getElementById('gq_question_type').value,
-        };
-        callApi('POST', '/generate-question/', body, document.getElementById('res_gq'), false, document.getElementById('btn_gq'));
+    // ============ APPLY JOB — FILE ============
+    function applyJobWithFile() {
+        const cid = document.getElementById('aj_candidate_id').value;
+        const jid = document.getElementById('aj_job_id').value;
+        const fileInput = document.getElementById('aj_file');
+
+        if (!cid || !jid) { alert('candidate_id and job_id required'); return; }
+        if (!fileInput.files.length) { alert('File select karo (PDF/DOCX)'); return; }
+
+        const fd = new FormData();
+        fd.append('candidate_id', cid);
+        fd.append('job_id', jid);
+        fd.append('file', fileInput.files[0]);
+
+        callApi('POST', '/apply-job/', fd, document.getElementById('res_aj_file'), true, document.getElementById('btn_aj_file'));
     }
 
-    // ============ PARSE CV (UPLOAD) ============
-    function parseCvUpload() {
-        const fileInput = document.getElementById('pcv_file');
-        if (!fileInput.files.length) {
-            alert('Pehle PDF ya DOCX file select karo');
-            return;
-        }
-        const formData = new FormData();
-        formData.append('file', fileInput.files[0]);
-        callApi('POST', '/parse-cv/', formData, document.getElementById('res_pcv'), true, document.getElementById('btn_pcv'));
+    // ============ APPLY JOB — RESUME ID ============
+    function applyJobWithResume() {
+        const cid = document.getElementById('aj2_candidate_id').value;
+        const jid = document.getElementById('aj2_job_id').value;
+        const rid = document.getElementById('aj2_resume_id').value;
+
+        if (!cid || !jid || !rid) { alert('candidate_id, job_id, resume_id required'); return; }
+
+        const fd = new FormData();
+        fd.append('candidate_id', cid);
+        fd.append('job_id', jid);
+        fd.append('resume_id', rid);
+
+        callApi('POST', '/apply-job/', fd, document.getElementById('res_aj_resume'), true, document.getElementById('btn_aj_resume'));
     }
 
-    // ============ PARSE CV (RESUME ID) ============
-    function parseCvByResumeId() {
-        const id = document.getElementById('pcvi_resume_id').value;
-        callApi('POST', `/parse-cv/${id}/`, null, document.getElementById('res_pcvi'), false, document.getElementById('btn_pcvi'));
-    }
-
-    // ============ SCORE ANSWER ============
-    function scoreAnswer() {
-        const body = {
-            question: document.getElementById('sa_question').value,
-            answer: document.getElementById('sa_answer').value,
-        };
-        callApi('POST', '/score-answer/', body, document.getElementById('res_sa'), false, document.getElementById('btn_sa'));
+    // ============ EVALUATE APPLICATION ============
+    function evaluateApplication() {
+        const id = document.getElementById('ea_application_id').value;
+        if (!id) { alert('application_id required'); return; }
+        callApi('POST', `/evaluate-application/${id}/`, null, document.getElementById('res_ea'), false, document.getElementById('btn_ea'));
     }
 </script>
 
