@@ -1,43 +1,48 @@
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+from rest_framework import status
 
-from django.views.decorators.http import require_http_methods
-from django.views.decorators.csrf import csrf_exempt
-
-from utils.validators import parse_json
 from apps.accounts.models import CandidateProfile
-from utils.response import success_response, error_response
-from utils.decorators import jwt_required_json
 
 
 # ============================================================
 # GET MY PROFILE
 # GET /api/dashboards/candidate/my-profile/
 # ============================================================
-
-@jwt_required_json
-@require_http_methods(["GET"])
+@api_view(["GET"])
+# @permission_classes([IsAuthenticated])   # ← production mein uncomment karo
 def candidate_my_profile(request):
 
     user = request.user
 
+    # Auth check (testing ke liye manual — production mein permission_classes use karo)
+    if not user or not user.is_authenticated:
+        return Response({
+            "success": False,
+            "message": "Authentication required.",
+            "data": None,
+        }, status=status.HTTP_401_UNAUTHORIZED)
+
     if user.role != "candidate":
-        return error_response(
-            "Candidate access required.",
-            status=403,
-        )
+        return Response({
+            "success": False,
+            "message": "Candidate access required.",
+            "data": None,
+        }, status=status.HTTP_403_FORBIDDEN)
 
     try:
-        profile = CandidateProfile.objects.select_related("user").get(
-            user=user
-        )
-
+        profile = CandidateProfile.objects.select_related("user").get(user=user)
     except CandidateProfile.DoesNotExist:
-        return error_response(
-            "Candidate profile not found.",
-            status=404,
-        )
+        return Response({
+            "success": False,
+            "message": "Candidate profile not found.",
+            "data": None,
+        }, status=status.HTTP_404_NOT_FOUND)
 
-    return success_response(
-        {
+    return Response({
+        "success": True,
+        "message": "Candidate profile fetched successfully.",
+        "data": {
             "candidate_id": profile.candidate_id,
             "user_id": user.user_id,
             "full_name": user.full_name,
@@ -47,81 +52,105 @@ def candidate_my_profile(request):
             "gender": profile.gender,
             "address": profile.address,
         },
-        message="Candidate profile fetched successfully.",
-    )
+    }, status=status.HTTP_200_OK)
 
 
 # ============================================================
 # UPDATE MY PROFILE
 # PATCH /api/dashboards/candidate/my-profile/
 # ============================================================
-
-@csrf_exempt
-@jwt_required_json
-@require_http_methods(["PATCH"])
+@api_view(["PATCH"])
+# @permission_classes([IsAuthenticated])   # ← production mein uncomment karo
 def candidate_my_profile_update(request):
 
     user = request.user
 
+    # Auth check
+    if not user or not user.is_authenticated:
+        return Response({
+            "success": False,
+            "message": "Authentication required.",
+            "data": None,
+        }, status=status.HTTP_401_UNAUTHORIZED)
+
     if user.role != "candidate":
-        return error_response(
-            "Candidate access required.",
-            status=403,
-        )
+        return Response({
+            "success": False,
+            "message": "Candidate access required.",
+            "data": None,
+        }, status=status.HTTP_403_FORBIDDEN)
 
     try:
         profile = CandidateProfile.objects.get(user=user)
-
     except CandidateProfile.DoesNotExist:
-        return error_response(
-            "Candidate profile not found.",
-            status=404,
-        )
+        return Response({
+            "success": False,
+            "message": "Candidate profile not found.",
+            "data": None,
+        }, status=status.HTTP_404_NOT_FOUND)
 
-    data, err = parse_json(request)
+    data = request.data
 
-    if err:
-        return error_response(err, status=400)
-
-    # User fields
+    # ---------- User fields ----------
     if "full_name" in data:
-        user.full_name = data["full_name"]
+        if not data["full_name"] or not str(data["full_name"]).strip():
+            return Response({
+                "success": False,
+                "message": "full_name cannot be empty.",
+                "data": None,
+            }, status=status.HTTP_400_BAD_REQUEST)
+        user.full_name = data["full_name"].strip()
 
     if "email" in data:
-        user.email = data["email"]
+        email = str(data["email"]).strip().lower()
+        if not email:
+            return Response({
+                "success": False,
+                "message": "email cannot be empty.",
+                "data": None,
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        # Duplicate email check (dusre user ne use kiya hai?)
+        from apps.accounts.models import User
+        if User.objects.filter(email__iexact=email).exclude(user_id=user.user_id).exists():
+            return Response({
+                "success": False,
+                "message": "This email is already registered by another user.",
+                "data": None,
+            }, status=status.HTTP_409_CONFLICT)
+
+        user.email = email
 
     if "phone_no" in data:
-        user.phone_no = data["phone_no"]
+        user.phone_no = data["phone_no"] or None
 
-    # Candidate Profile fields
+    # ---------- Candidate Profile fields ----------
     if "date_of_birth" in data:
-        profile.date_of_birth = data["date_of_birth"]
+        profile.date_of_birth = data["date_of_birth"] or None
 
     if "gender" in data:
-
         gender = data["gender"]
-
-        valid_genders = [
-            choice[0]
-            for choice in CandidateProfile.GENDER_CHOICES
-        ]
+        valid_genders = [c[0] for c in CandidateProfile.GENDER_CHOICES]
 
         if gender and gender not in valid_genders:
-            return error_response(
-                f"Invalid gender. Allowed: {valid_genders}",
-                status=400,
-            )
+            return Response({
+                "success": False,
+                "message": f"Invalid gender. Allowed: {valid_genders}",
+                "data": None,
+            }, status=status.HTTP_400_BAD_REQUEST)
 
-        profile.gender = gender
+        profile.gender = gender or None
 
     if "address" in data:
-        profile.address = data["address"]
+        profile.address = data["address"] or None
 
     user.save()
     profile.save()
 
-    return success_response(
-        {
+    return Response({
+        "success": True,
+        "message": "Candidate profile updated successfully.",
+        "data": {
             "candidate_id": profile.candidate_id,
             "user_id": user.user_id,
             "full_name": user.full_name,
@@ -131,5 +160,4 @@ def candidate_my_profile_update(request):
             "gender": profile.gender,
             "address": profile.address,
         },
-        message="Candidate profile updated successfully.",
-    )
+    }, status=status.HTTP_200_OK)

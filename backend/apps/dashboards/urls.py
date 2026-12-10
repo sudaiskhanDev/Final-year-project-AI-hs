@@ -6,14 +6,6 @@ from .views.candidate_views import (
 )
 
 urlpatterns = [
-    path(
-        "candidate/my-profile/",
-        candidate_my_profile,
-        name="candidate-my-profile",
-    ),
-    path(
-        "candidate/my-profile/",
-        candidate_my_profile_update,
-        name="candidate-my-profile-update",
-    ),
+    path("candidate/my-profile/", candidate_my_profile, name="candidate-my-profile"),
+    path("candidate/my-profile/update/", candidate_my_profile_update, name="candidate-my-profile-update"),
 ]
