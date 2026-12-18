@@ -22,6 +22,22 @@ from .candidate_views.skills_views import (
     candidate_delete_skill,
 )
 
+from .candidate_views.experience_views import (
+    candidate_my_experiences,
+    candidate_add_experience,
+    candidate_experience_detail,
+    candidate_update_experience,
+    candidate_delete_experience,
+)
+
+from .candidate_views.languages_views import (
+    candidate_my_languages,
+    candidate_add_language,
+    candidate_language_detail,
+    candidate_update_language,
+    candidate_delete_language,
+)
+
 
 urlpatterns = [
 
@@ -109,6 +125,76 @@ urlpatterns = [
         "candidate/my-skills/<int:candidate_skill_id>/delete/",
         candidate_delete_skill,
         name="candidate-delete-skill",
+    ),
+
+
+    # ==========================================
+    # Candidate Experience Management APIs
+    # ==========================================
+
+    path(
+        "candidate/my-experiences/",
+        candidate_my_experiences,
+        name="candidate-my-experiences",
+    ),
+
+    path(
+        "candidate/my-experiences/add/",
+        candidate_add_experience,
+        name="candidate-add-experience",
+    ),
+
+    path(
+        "candidate/my-experiences/<int:exp_id>/",
+        candidate_experience_detail,
+        name="candidate-experience-detail",
+    ),
+
+    path(
+        "candidate/my-experiences/<int:exp_id>/update/",
+        candidate_update_experience,
+        name="candidate-update-experience",
+    ),
+
+    path(
+        "candidate/my-experiences/<int:exp_id>/delete/",
+        candidate_delete_experience,
+        name="candidate-delete-experience",
+    ),
+
+
+    # ==========================================
+    # Candidate Languages Management APIs
+    # ==========================================
+
+    path(
+        "candidate/my-languages/",
+        candidate_my_languages,
+        name="candidate-my-languages",
+    ),
+
+    path(
+        "candidate/my-languages/add/",
+        candidate_add_language,
+        name="candidate-add-language",
+    ),
+
+    path(
+        "candidate/my-languages/<int:cand_lang_id>/",
+        candidate_language_detail,
+        name="candidate-language-detail",
+    ),
+
+    path(
+        "candidate/my-languages/<int:cand_lang_id>/update/",
+        candidate_update_language,
+        name="candidate-update-language",
+    ),
+
+    path(
+        "candidate/my-languages/<int:cand_lang_id>/delete/",
+        candidate_delete_language,
+        name="candidate-delete-language",
     ),
 
 ]
