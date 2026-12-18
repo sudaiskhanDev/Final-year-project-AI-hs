@@ -38,6 +38,15 @@ from .candidate_views.languages_views import (
     candidate_delete_language,
 )
 
+# Candidate Qualifications
+from .candidate_views.qualifications_views import (
+    candidate_my_qualifications,
+    candidate_add_qualification,
+    candidate_qualification_detail,
+    candidate_update_qualification,
+    candidate_delete_qualification,
+)
+
 
 urlpatterns = [
 
@@ -195,6 +204,41 @@ urlpatterns = [
         "candidate/my-languages/<int:cand_lang_id>/delete/",
         candidate_delete_language,
         name="candidate-delete-language",
+    ),
+
+
+    # ==========================================
+    # Candidate Qualifications Management APIs
+    # ==========================================
+
+    path(
+        "candidate/my-qualifications/",
+        candidate_my_qualifications,
+        name="candidate-my-qualifications",
+    ),
+
+    path(
+        "candidate/my-qualifications/add/",
+        candidate_add_qualification,
+        name="candidate-add-qualification",
+    ),
+
+    path(
+        "candidate/my-qualifications/<int:cq_id>/",
+        candidate_qualification_detail,
+        name="candidate-qualification-detail",
+    ),
+
+    path(
+        "candidate/my-qualifications/<int:cq_id>/update/",
+        candidate_update_qualification,
+        name="candidate-update-qualification",
+    ),
+
+    path(
+        "candidate/my-qualifications/<int:cq_id>/delete/",
+        candidate_delete_qualification,
+        name="candidate-delete-qualification",
     ),
 
 ]
