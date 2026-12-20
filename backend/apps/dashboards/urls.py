@@ -38,13 +38,21 @@ from .candidate_views.languages_views import (
     candidate_delete_language,
 )
 
-# Candidate Qualifications
 from .candidate_views.qualifications_views import (
     candidate_my_qualifications,
     candidate_add_qualification,
     candidate_qualification_detail,
     candidate_update_qualification,
     candidate_delete_qualification,
+)
+
+# Candidate Applications
+from .candidate_views.applications_views import (
+    candidate_create_application,
+    candidate_my_applications,
+    candidate_application_detail,
+    candidate_update_application,
+    candidate_delete_application,
 )
 
 
@@ -65,7 +73,6 @@ urlpatterns = [
         candidate_my_profile_update,
         name="candidate-my-profile-update",
     ),
-
 
     # ==========================================
     # Candidate Resume Management APIs
@@ -101,7 +108,6 @@ urlpatterns = [
         name="candidate-delete-resume",
     ),
 
-
     # ==========================================
     # Candidate Skills Management APIs
     # ==========================================
@@ -135,7 +141,6 @@ urlpatterns = [
         candidate_delete_skill,
         name="candidate-delete-skill",
     ),
-
 
     # ==========================================
     # Candidate Experience Management APIs
@@ -171,7 +176,6 @@ urlpatterns = [
         name="candidate-delete-experience",
     ),
 
-
     # ==========================================
     # Candidate Languages Management APIs
     # ==========================================
@@ -206,7 +210,6 @@ urlpatterns = [
         name="candidate-delete-language",
     ),
 
-
     # ==========================================
     # Candidate Qualifications Management APIs
     # ==========================================
@@ -239,6 +242,40 @@ urlpatterns = [
         "candidate/my-qualifications/<int:cq_id>/delete/",
         candidate_delete_qualification,
         name="candidate-delete-qualification",
+    ),
+
+    # ==========================================
+    # Candidate Applications CRUD APIs
+    # ==========================================
+
+    path(
+        "candidate/my-applications/",
+        candidate_my_applications,
+        name="candidate-my-applications",
+    ),
+
+    path(
+        "candidate/my-applications/create/",
+        candidate_create_application,
+        name="candidate-create-application",
+    ),
+
+    path(
+        "candidate/my-applications/<int:application_id>/",
+        candidate_application_detail,
+        name="candidate-application-detail",
+    ),
+
+    path(
+        "candidate/my-applications/<int:application_id>/update/",
+        candidate_update_application,
+        name="candidate-update-application",
+    ),
+
+    path(
+        "candidate/my-applications/<int:application_id>/delete/",
+        candidate_delete_application,
+        name="candidate-delete-application",
     ),
 
 ]
