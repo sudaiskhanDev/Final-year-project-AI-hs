@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "apps.ai_services",
     "apps.workflows",
     "apps.dashboards",
+    "apps.notifications",
 ]
 
 MIDDLEWARE = [

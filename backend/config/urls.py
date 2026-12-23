@@ -31,6 +31,8 @@ urlpatterns = [
     path("api/workflows/", include("apps.workflows.urls")),
     # Dashboards APIs
     path("api/dashboards/", include("apps.dashboards.urls")),
+    # Notifications APIs
+    path("api/notifications/", include("apps.notifications.urls")),
 
 ]
 
