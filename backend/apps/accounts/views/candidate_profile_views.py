@@ -1,5 +1,6 @@
 
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, parser_classes
+from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework.response import Response
 from rest_framework import status
 
@@ -12,6 +13,7 @@ from apps.accounts.serializers.candidate_profile_serializers import CandidatePro
 # POST /api/candidate-profiles/create/
 # ============================================================
 @api_view(["POST"])
+@parser_classes([MultiPartParser, FormParser, JSONParser])
 def candidate_profile_create(request):
 
     user_id = request.data.get("user_id")
@@ -51,7 +53,8 @@ def candidate_profile_create(request):
         "user": user.user_id,
         "date_of_birth": request.data.get("date_of_birth"),
         "gender": request.data.get("gender"),
-        "address": request.data.get("address")
+        "address": request.data.get("address"),
+        "profile_picture": request.FILES.get("profile_picture")
     })
 
     if serializer.is_valid():
@@ -60,13 +63,7 @@ def candidate_profile_create(request):
         return Response({
             "success": True,
             "message": "Candidate profile created",
-            "data": {
-                "candidate_id": profile.candidate_id,
-                "user_id": profile.user.user_id,
-                "date_of_birth": profile.date_of_birth,
-                "gender": profile.gender,
-                "address": profile.address
-            }
+            "data": serializer.data
         }, status=status.HTTP_201_CREATED)
 
     return Response({
@@ -83,11 +80,12 @@ def candidate_profile_create(request):
 @api_view(["GET"])
 def candidate_profile_list(request):
 
-    profiles = CandidateProfile.objects.all()
+    profiles = CandidateProfile.objects.select_related("user").all()
 
     serializer = CandidateProfileSerializer(
         profiles,
-        many=True
+        many=True,
+        context={"request": request}
     )
 
     return Response({
@@ -116,6 +114,11 @@ def candidate_profile_detail(request, candidate_id):
             "data": None
         }, status=status.HTTP_404_NOT_FOUND)
 
+    serializer = CandidateProfileSerializer(
+        profile,
+        context={"request": request}
+    )
+
     return Response({
         "success": True,
         "message": "Candidate profile fetched",
@@ -128,6 +131,7 @@ def candidate_profile_detail(request, candidate_id):
             "date_of_birth": profile.date_of_birth,
             "gender": profile.gender,
             "address": profile.address,
+            "profile_picture": serializer.data.get("profile_picture"),
             "created_at": profile.created_at
         }
     }, status=status.HTTP_200_OK)
@@ -138,6 +142,7 @@ def candidate_profile_detail(request, candidate_id):
 # PUT /api/candidate-profiles/<candidate_id>/update/
 # ============================================================
 @api_view(["PUT", "PATCH"])
+@parser_classes([MultiPartParser, FormParser, JSONParser])
 def candidate_profile_update(request, candidate_id):
 
     try:
@@ -153,7 +158,8 @@ def candidate_profile_update(request, candidate_id):
     serializer = CandidateProfileSerializer(
         profile,
         data=request.data,
-        partial=(request.method == "PATCH")
+        partial=(request.method == "PATCH"),
+        context={"request": request}
     )
 
     if serializer.is_valid():
@@ -162,9 +168,7 @@ def candidate_profile_update(request, candidate_id):
         return Response({
             "success": True,
             "message": "Candidate profile updated",
-            "data": {
-                "candidate_id": profile.candidate_id
-            }
+            "data": serializer.data
         }, status=status.HTTP_200_OK)
 
     return Response({

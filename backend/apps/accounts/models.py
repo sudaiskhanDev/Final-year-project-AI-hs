@@ -1,6 +1,6 @@
 from django.db import models
 from django.contrib.auth.models import AbstractUser
-
+from django.conf import settings
 
 class User(AbstractUser):
     """
@@ -88,6 +88,7 @@ class HRProfile(models.Model):
 
 
 
+
 class CandidateProfile(models.Model):
     """
     Candidate Profile — sirf un users ke liye jinka role='candidate'.
@@ -103,7 +104,7 @@ class CandidateProfile(models.Model):
     candidate_id = models.BigAutoField(primary_key=True)
 
     user = models.OneToOneField(
-        User,
+        settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name="candidate_profile",
         db_column="user_id",
@@ -119,6 +120,12 @@ class CandidateProfile(models.Model):
     )
 
     address = models.TextField(blank=True, null=True)
+
+    profile_picture = models.ImageField(
+        upload_to="candidate_profiles/",
+        blank=True,
+        null=True,
+    )
 
     created_at = models.DateTimeField(auto_now_add=True)
 

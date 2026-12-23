@@ -19,6 +19,7 @@ class CandidateProfileSerializer(serializers.ModelSerializer):
             "date_of_birth",
             "gender",
             "address",
+            "profile_picture",
             "created_at",
         ]
 
