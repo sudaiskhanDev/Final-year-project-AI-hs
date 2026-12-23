@@ -1,0 +1,762 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JobNest - Notifications API Testing</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f5f7;
+            color: #252525;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        h1 {
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #777;
+            margin-bottom: 25px;
+        }
+
+        .stats {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card, .panel {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.05);
+        }
+
+        .stat-card {
+            flex: 1;
+        }
+
+        .stat-card h2 {
+            font-size: 28px;
+            margin-top: 10px;
+        }
+
+        .panel {
+            margin-bottom: 25px;
+        }
+
+        .panel h2 {
+            margin-bottom: 18px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .full {
+            grid-column: 1 / -1;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 7px;
+            font-size: 14px;
+        }
+
+        textarea {
+            min-height: 90px;
+            resize: vertical;
+        }
+
+        button {
+            border: none;
+            padding: 11px 16px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-weight: 600;
+            margin: 5px 3px 5px 0;
+        }
+
+        button:hover {
+            opacity: 0.85;
+        }
+
+        .primary {
+            background: #222;
+            color: white;
+        }
+
+        .secondary {
+            background: #e8e8e8;
+            color: #222;
+        }
+
+        .danger {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .notification {
+            border: 1px solid #eee;
+            padding: 18px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            background: #fff;
+        }
+
+        .notification.unread {
+            border-left: 4px solid #222;
+        }
+
+        .notification-header {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .notification p {
+            color: #666;
+            margin: 10px 0;
+            line-height: 1.5;
+        }
+
+        .meta {
+            font-size: 12px;
+            color: #888;
+        }
+
+        .actions {
+            margin-top: 12px;
+        }
+
+        #messageBox {
+            padding: 12px;
+            border-radius: 7px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .info {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        #notificationsList {
+            margin-top: 15px;
+        }
+
+        @media(max-width: 650px) {
+            body {
+                padding: 15px;
+            }
+
+            .stats {
+                flex-direction: column;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .full {
+                grid-column: auto;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>JobNest Notifications</h1>
+    <p class="subtitle">Notification API Testing Dashboard</p>
+
+    <div id="messageBox"></div>
+
+    <div class="stats">
+
+        <div class="stat-card">
+            <p>Total Notifications</p>
+            <h2 id="totalCount">0</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Unread Notifications</p>
+            <h2 id="unreadCount">0</h2>
+        </div>
+
+    </div>
+
+    <!-- CREATE / UPDATE FORM -->
+
+    <div class="panel">
+
+        <h2 id="formTitle">Create Notification</h2>
+
+        <form id="notificationForm">
+
+            <input type="hidden" id="notificationId">
+
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label>User ID</label>
+                    <input
+                        type="number"
+                        id="user"
+                        value="19"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label>Notification Type</label>
+                    <select id="notification_type">
+                        <option value="general">General</option>
+                        <option value="application">Application</option>
+                        <option value="application_status">Application Status</option>
+                        <option value="job">Job</option>
+                        <option value="system">System</option>
+                    </select>
+                </div>
+
+                <div class="form-group full">
+                    <label>Title</label>
+                    <input
+                        type="text"
+                        id="title"
+                        maxlength="200"
+                        placeholder="Enter notification title"
+                        required
+                    >
+                </div>
+
+                <div class="form-group full">
+                    <label>Message</label>
+                    <textarea
+                        id="message"
+                        placeholder="Enter notification message"
+                        required
+                    ></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Related URL</label>
+                    <input
+                        type="text"
+                        id="related_url"
+                        placeholder="/candidate/dashboard"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label>Read Status</label>
+                    <select id="is_read">
+                        <option value="false">Unread</option>
+                        <option value="true">Read</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <br>
+
+            <button type="submit" class="primary" id="submitButton">
+                Create Notification
+            </button>
+
+            <button
+                type="button"
+                class="secondary"
+                onclick="resetForm()"
+            >
+                Clear Form
+            </button>
+
+        </form>
+
+    </div>
+
+    <!-- ACTIONS -->
+
+    <div class="panel">
+
+        <h2>Notification Management</h2>
+
+        <button class="primary" onclick="loadNotifications()">
+            Refresh Notifications
+        </button>
+
+        <button class="secondary" onclick="loadUnreadCount()">
+            Refresh Unread Count
+        </button>
+
+        <button class="success" onclick="markAllRead()">
+            Mark All as Read
+        </button>
+
+    </div>
+
+    <!-- NOTIFICATIONS -->
+
+    <div class="panel">
+
+        <h2>All Notifications</h2>
+
+        <div id="notificationsList">
+            Loading notifications...
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+    // BACKEND API URL
+
+    const API_BASE_URL = "http://127.0.0.1:8000/api/notifications/";
+
+    let notifications = [];
+
+
+    // MESSAGE
+
+    function showMessage(message, type = "info") {
+
+        const box = document.getElementById("messageBox");
+
+        box.textContent = message;
+        box.className = type;
+        box.style.display = "block";
+
+        setTimeout(() => {
+            box.style.display = "none";
+        }, 4000);
+
+    }
+
+
+    // API REQUEST
+
+    async function apiRequest(url, options = {}) {
+
+        const response = await fetch(url, {
+            ...options,
+            headers: {
+                "Content-Type": "application/json",
+                ...options.headers
+            }
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                data.message ||
+                JSON.stringify(data.errors || data)
+            );
+        }
+
+        return data;
+
+    }
+
+
+    // GET ALL NOTIFICATIONS
+
+    async function loadNotifications() {
+
+        const list = document.getElementById("notificationsList");
+
+        list.innerHTML = "Loading...";
+
+        try {
+
+            const response = await apiRequest(API_BASE_URL);
+
+            notifications = response.data || [];
+
+            document.getElementById("totalCount").textContent =
+                notifications.length;
+
+            renderNotifications();
+
+            await loadUnreadCount();
+
+        } catch (error) {
+
+            list.innerHTML = "Unable to load notifications.";
+
+            showMessage(error.message, "error");
+
+        }
+
+    }
+
+
+    // RENDER NOTIFICATIONS
+
+    function renderNotifications() {
+
+        const list = document.getElementById("notificationsList");
+
+        if (notifications.length === 0) {
+
+            list.innerHTML = "<p>No notifications found.</p>";
+
+            return;
+
+        }
+
+        list.innerHTML = notifications.map(notification => `
+
+            <div class="notification ${notification.is_read ? "" : "unread"}">
+
+                <div class="notification-header">
+
+                    <h3>${escapeHTML(notification.title)}</h3>
+
+                    <span>
+                        ${notification.is_read ? "Read" : "Unread"}
+                    </span>
+
+                </div>
+
+                <p>${escapeHTML(notification.message)}</p>
+
+                <div class="meta">
+                    ID: ${notification.notification_id}
+                    |
+                    User: ${notification.user}
+                    |
+                    Type: ${escapeHTML(notification.notification_type)}
+                </div>
+
+                <div class="meta">
+                    Created: ${new Date(notification.created_at).toLocaleString()}
+                </div>
+
+                <div class="meta">
+                    Related URL: ${escapeHTML(notification.related_url || "N/A")}
+                </div>
+
+                <div class="actions">
+
+                    <button
+                        class="secondary"
+                        onclick="editNotification(${notification.notification_id})"
+                    >
+                        Edit
+                    </button>
+
+                    <button
+                        class="success"
+                        onclick="toggleRead(${notification.notification_id}, ${!notification.is_read})"
+                    >
+                        Mark ${notification.is_read ? "Unread" : "Read"}
+                    </button>
+
+                    <button
+                        class="danger"
+                        onclick="deleteNotification(${notification.notification_id})"
+                    >
+                        Delete
+                    </button>
+
+                </div>
+
+            </div>
+
+        `).join("");
+
+    }
+
+
+    // BASIC HTML ESCAPING
+
+    function escapeHTML(value) {
+
+        return String(value ?? "").replace(/[&<>"']/g, character => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        })[character]);
+
+    }
+
+
+    // CREATE / UPDATE
+
+    document.getElementById("notificationForm")
+        .addEventListener("submit", async function(event) {
+
+            event.preventDefault();
+
+            const id = document.getElementById("notificationId").value;
+
+            const payload = {
+
+                user: Number(document.getElementById("user").value),
+
+                title: document.getElementById("title").value,
+
+                message: document.getElementById("message").value,
+
+                notification_type:
+                    document.getElementById("notification_type").value,
+
+                is_read:
+                    document.getElementById("is_read").value === "true",
+
+                related_url:
+                    document.getElementById("related_url").value || null
+
+            };
+
+            try {
+
+                if (id) {
+
+                    await apiRequest(API_BASE_URL + id + "/", {
+                        method: "PUT",
+                        body: JSON.stringify(payload)
+                    });
+
+                    showMessage("Notification updated successfully.");
+
+                } else {
+
+                    await apiRequest(API_BASE_URL, {
+                        method: "POST",
+                        body: JSON.stringify(payload)
+                    });
+
+                    showMessage("Notification created successfully.");
+
+                }
+
+                resetForm();
+
+                await loadNotifications();
+
+            } catch (error) {
+
+                showMessage(error.message, "error");
+
+            }
+
+        });
+
+
+    // EDIT NOTIFICATION
+
+    function editNotification(id) {
+
+        const notification = notifications.find(
+            item => item.notification_id === id
+        );
+
+        if (!notification) return;
+
+        document.getElementById("notificationId").value =
+            notification.notification_id;
+
+        document.getElementById("user").value = notification.user;
+
+        document.getElementById("title").value = notification.title;
+
+        document.getElementById("message").value = notification.message;
+
+        document.getElementById("notification_type").value =
+            notification.notification_type;
+
+        document.getElementById("is_read").value =
+            String(notification.is_read);
+
+        document.getElementById("related_url").value =
+            notification.related_url || "";
+
+        document.getElementById("formTitle").textContent =
+            "Update Notification #" + id;
+
+        document.getElementById("submitButton").textContent =
+            "Update Notification";
+
+        window.scrollTo({ top: 0, behavior: "smooth" });
+
+    }
+
+
+    // RESET FORM
+
+    function resetForm() {
+
+        document.getElementById("notificationForm").reset();
+
+        document.getElementById("notificationId").value = "";
+
+        document.getElementById("formTitle").textContent =
+            "Create Notification";
+
+        document.getElementById("submitButton").textContent =
+            "Create Notification";
+
+        document.getElementById("user").value = 19;
+
+    }
+
+
+    // MARK READ / UNREAD
+
+    async function toggleRead(id, isRead) {
+
+        try {
+
+            await apiRequest(API_BASE_URL + id + "/", {
+
+                method: "PATCH",
+
+                body: JSON.stringify({
+                    is_read: isRead
+                })
+
+            });
+
+            showMessage("Notification status updated.");
+
+            await loadNotifications();
+
+        } catch (error) {
+
+            showMessage(error.message, "error");
+
+        }
+
+    }
+
+
+    // DELETE NOTIFICATION
+
+    async function deleteNotification(id) {
+
+        if (!confirm("Are you sure you want to delete this notification?")) {
+            return;
+        }
+
+        try {
+
+            await apiRequest(API_BASE_URL + id + "/", {
+                method: "DELETE"
+            });
+
+            showMessage("Notification deleted successfully.");
+
+            await loadNotifications();
+
+        } catch (error) {
+
+            showMessage(error.message, "error");
+
+        }
+
+    }
+
+
+    // UNREAD COUNT
+
+    async function loadUnreadCount() {
+
+        try {
+
+            const response = await apiRequest(
+                API_BASE_URL + "unread-count/"
+            );
+
+            document.getElementById("unreadCount").textContent =
+                response.unread_count;
+
+        } catch (error) {
+
+            showMessage(error.message, "error");
+
+        }
+
+    }
+
+
+    // MARK ALL READ
+
+    async function markAllRead() {
+
+        if (!confirm("Mark all notifications as read?")) {
+            return;
+        }
+
+        try {
+
+            await apiRequest(API_BASE_URL + "read-all/", {
+                method: "PATCH"
+            });
+
+            showMessage("All notifications marked as read.");
+
+            await loadNotifications();
+
+        } catch (error) {
+
+            showMessage(error.message, "error");
+
+        }
+
+    }
+
+
+    // INITIAL LOAD
+
+    loadNotifications();
+
+</script>
+
+</body>
+</html>

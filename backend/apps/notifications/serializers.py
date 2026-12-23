@@ -7,6 +7,7 @@ class NotificationSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Notification
+
         fields = [
             "notification_id",
             "user",
@@ -20,6 +21,5 @@ class NotificationSerializer(serializers.ModelSerializer):
 
         read_only_fields = [
             "notification_id",
-            "user",
             "created_at",
         ]
