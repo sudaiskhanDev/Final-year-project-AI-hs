@@ -88,7 +88,6 @@ class HRProfile(models.Model):
 
 
 
-
 class CandidateProfile(models.Model):
     """
     Candidate Profile — sirf un users ke liye jinka role='candidate'.
@@ -110,7 +109,10 @@ class CandidateProfile(models.Model):
         db_column="user_id",
     )
 
-    date_of_birth = models.DateField(blank=True, null=True)
+    date_of_birth = models.DateField(
+        blank=True,
+        null=True,
+    )
 
     gender = models.CharField(
         max_length=10,
@@ -119,7 +121,21 @@ class CandidateProfile(models.Model):
         null=True,
     )
 
-    address = models.TextField(blank=True, null=True)
+    address = models.TextField(
+        blank=True,
+        null=True,
+    )
+
+    professional_headline = models.CharField(
+        max_length=150,
+        blank=True,
+        null=True,
+    )
+
+    professional_summary = models.TextField(
+        blank=True,
+        null=True,
+    )
 
     profile_picture = models.ImageField(
         upload_to="candidate_profiles/",

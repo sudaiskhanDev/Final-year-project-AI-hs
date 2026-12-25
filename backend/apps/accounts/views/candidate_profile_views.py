@@ -54,6 +54,8 @@ def candidate_profile_create(request):
         "date_of_birth": request.data.get("date_of_birth"),
         "gender": request.data.get("gender"),
         "address": request.data.get("address"),
+        "professional_headline": request.data.get("professional_headline"),
+        "professional_summary": request.data.get("professional_summary"),
         "profile_picture": request.FILES.get("profile_picture")
     })
 
@@ -131,6 +133,8 @@ def candidate_profile_detail(request, candidate_id):
             "date_of_birth": profile.date_of_birth,
             "gender": profile.gender,
             "address": profile.address,
+            "professional_headline": profile.professional_headline,
+            "professional_summary": profile.professional_summary,
             "profile_picture": serializer.data.get("profile_picture"),
             "created_at": profile.created_at
         }

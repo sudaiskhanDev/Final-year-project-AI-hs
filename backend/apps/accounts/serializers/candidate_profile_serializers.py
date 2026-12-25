@@ -1,4 +1,3 @@
-
 from rest_framework import serializers
 
 from apps.accounts.models import CandidateProfile, User
@@ -19,6 +18,8 @@ class CandidateProfileSerializer(serializers.ModelSerializer):
             "date_of_birth",
             "gender",
             "address",
+            "professional_headline",
+            "professional_summary",
             "profile_picture",
             "created_at",
         ]
