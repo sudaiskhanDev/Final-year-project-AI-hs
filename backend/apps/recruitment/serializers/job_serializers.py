@@ -1,26 +1,34 @@
+
 from rest_framework import serializers
 
 from apps.recruitment.models import Job
+from apps.masterdata.models import JobCategory, JobSubCategory
 
 
 class JobSerializer(serializers.ModelSerializer):
-    """
-    Job serializer for DRF.
-
-    - hr: read-only (view se request.user.hr_profile ya body se hr_id assign hoga)
-    - hr_name / hr_email / department: nested display
-    """
 
     hr_name = serializers.CharField(
         source="hr.user.full_name",
         read_only=True,
     )
+
     hr_email = serializers.CharField(
         source="hr.user.email",
         read_only=True,
     )
+
     department = serializers.CharField(
         source="hr.department",
+        read_only=True,
+    )
+
+    category_name = serializers.CharField(
+        source="category.category_name",
+        read_only=True,
+    )
+
+    subcategory_name = serializers.CharField(
+        source="subcategory.subcategory_name",
         read_only=True,
     )
 
@@ -33,6 +41,13 @@ class JobSerializer(serializers.ModelSerializer):
             "hr_name",
             "hr_email",
             "department",
+
+            "category",
+            "category_name",
+
+            "subcategory",
+            "subcategory_name",
+
             "job_title",
             "job_description",
             "required_exp",
@@ -60,3 +75,35 @@ class JobSerializer(serializers.ModelSerializer):
                 "minimum_score must be between 0 and 100."
             )
         return value
+
+    def validate(self, attrs):
+
+        category = attrs.get(
+            "category",
+            getattr(self.instance, "category", None)
+        )
+
+        subcategory = attrs.get(
+            "subcategory",
+            getattr(self.instance, "subcategory", None)
+        )
+
+        if category is None:
+            raise serializers.ValidationError({
+                "category": "Category is required."
+            })
+
+        if subcategory is None:
+            raise serializers.ValidationError({
+                "subcategory": "Subcategory is required."
+            })
+
+        if subcategory.category_id != category.category_id:
+            raise serializers.ValidationError({
+                "subcategory": (
+                    "Selected subcategory does not belong "
+                    "to the selected category."
+                )
+            })
+
+        return attrs

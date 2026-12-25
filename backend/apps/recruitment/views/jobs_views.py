@@ -1,3 +1,4 @@
+
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
@@ -55,6 +56,8 @@ def job_list(request):
     items = Job.objects.select_related(
         "hr",
         "hr__user",
+        "category",
+        "subcategory",
     ).all()
 
     serializer = JobSerializer(items, many=True)
@@ -71,7 +74,12 @@ def job_list(request):
 def job_detail(request, job_id):
 
     job = get_object_or_404(
-        Job.objects.select_related("hr", "hr__user"),
+        Job.objects.select_related(
+            "hr",
+            "hr__user",
+            "category",
+            "subcategory",
+        ),
         pk=job_id,
     )
 
@@ -88,7 +96,15 @@ def job_detail(request, job_id):
 @api_view(["PUT", "PATCH"])
 def job_update(request, job_id):
 
-    job = get_object_or_404(Job, pk=job_id)
+    job = get_object_or_404(
+        Job.objects.select_related(
+            "hr",
+            "hr__user",
+            "category",
+            "subcategory",
+        ),
+        pk=job_id,
+    )
 
     serializer = JobSerializer(
         job,

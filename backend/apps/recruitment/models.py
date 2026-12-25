@@ -1,7 +1,12 @@
 from django.db import models
 
 from apps.accounts.models import HRProfile, CandidateProfile
-from apps.masterdata.models import Skill, Qualification
+from apps.masterdata.models import (
+    Skill,
+    Qualification,
+    JobCategory,
+    JobSubCategory,
+)
 
 from apps.candidates.models import Resume
 
@@ -17,6 +22,24 @@ class Job(models.Model):
         on_delete=models.CASCADE,
         related_name="jobs",
         db_column="hr_id",
+    )
+
+    category = models.ForeignKey(
+    JobCategory,
+    on_delete=models.PROTECT,
+    related_name="jobs",
+    db_column="category_id",
+    null=True,
+    blank=True,
+    )
+
+    subcategory = models.ForeignKey(
+        JobSubCategory,
+        on_delete=models.PROTECT,
+        related_name="jobs",
+        db_column="subcategory_id",
+        null=True,
+        blank=True,
     )
 
     job_title = models.CharField(max_length=200)
