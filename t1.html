@@ -2,302 +2,258 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>JobNest - Candidate Profile API Tester</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job API Testing - JobNest</title>
 
-<style>
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
+    <style>
+        * {
+            box-sizing: border-box;
+        }
 
-body {
-    font-family: Arial, sans-serif;
-    background: #f3f3f1;
-    color: #292925;
-    padding: 35px 20px;
-}
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f5f7;
+            color: #282828;
+            padding: 30px;
+        }
 
-.container {
-    max-width: 1150px;
-    margin: auto;
-}
+        .container {
+            max-width: 1000px;
+            margin: auto;
+        }
 
-.header {
-    margin-bottom: 30px;
-}
+        h1 {
+            margin-bottom: 25px;
+        }
 
-.header h1 {
-    font-size: 30px;
-    margin-bottom: 8px;
-}
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 14px;
+            margin-bottom: 22px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.05);
+        }
 
-.header p {
-    color: #777;
-    font-size: 14px;
-}
+        label {
+            display: block;
+            margin: 12px 0 6px;
+            font-weight: bold;
+        }
 
-.layout {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 22px;
-}
+        input, textarea, select {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #ddd;
+            border-radius: 7px;
+            font-size: 14px;
+            background: white;
+        }
 
-.card {
-    background: white;
-    padding: 25px;
-    border-radius: 18px;
-    box-shadow: 0 5px 25px rgba(0,0,0,0.04);
-}
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
 
-.card h2 {
-    font-size: 19px;
-    margin-bottom: 20px;
-}
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
 
-.full {
-    grid-column: 1 / -1;
-}
+        button {
+            padding: 11px 18px;
+            border: none;
+            border-radius: 7px;
+            background: #281E1C;
+            color: white;
+            cursor: pointer;
+            margin-top: 15px;
+            margin-right: 7px;
+        }
 
-label {
-    display: block;
-    font-size: 13px;
-    font-weight: bold;
-    margin-bottom: 8px;
-    color: #555;
-}
+        button:hover {
+            opacity: 0.85;
+        }
 
-input, select {
-    width: 100%;
-    padding: 12px;
-    border: 1px solid #deded9;
-    border-radius: 9px;
-    margin-bottom: 17px;
-    outline: none;
-    background: #fff;
-    font-size: 14px;
-}
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
 
-input:focus, select:focus {
-    border-color: #555;
-}
+        .danger {
+            background: #b42318;
+        }
 
-button {
-    padding: 11px 17px;
-    border: none;
-    border-radius: 9px;
-    background: #292925;
-    color: white;
-    cursor: pointer;
-    font-size: 13px;
-    margin: 4px;
-}
+        .secondary {
+            background: #555;
+        }
 
-button:hover {
-    background: #555;
-}
+        pre {
+            background: #181818;
+            color: #b9f6ca;
+            padding: 18px;
+            border-radius: 9px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
 
-.secondary {
-    background: #e9e9e5;
-    color: #292925;
-}
+        .job-item {
+            border: 1px solid #ddd;
+            padding: 15px;
+            border-radius: 9px;
+            margin-top: 12px;
+            background: #fafafa;
+        }
 
-.danger {
-    background: #b83232;
-}
+        .muted {
+            color: #777;
+            font-size: 13px;
+        }
 
-.success {
-    background: #267447;
-}
+        @media(max-width: 650px) {
+            body {
+                padding: 12px;
+            }
 
-.preview {
-    width: 130px;
-    height: 130px;
-    border-radius: 15px;
-    border: 1px dashed #bbb;
-    object-fit: cover;
-    display: block;
-    margin-bottom: 15px;
-    background: #f4f4f4;
-}
-
-.notification {
-    padding: 14px;
-    border-radius: 10px;
-    margin-bottom: 20px;
-    display: none;
-    font-size: 14px;
-    word-break: break-word;
-}
-
-.notification.success-msg {
-    background: #e4f5e9;
-    color: #176536;
-}
-
-.notification.error-msg {
-    background: #ffe8e8;
-    color: #a12525;
-}
-
-.profile-item {
-    border: 1px solid #e7e7e3;
-    padding: 15px;
-    border-radius: 13px;
-    margin-bottom: 12px;
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    flex-wrap: wrap;
-}
-
-.profile-item img {
-    width: 65px;
-    height: 65px;
-    border-radius: 12px;
-    object-fit: cover;
-    background: #eee;
-}
-
-.profile-info {
-    flex: 1;
-    min-width: 150px;
-}
-
-.profile-info p {
-    font-size: 13px;
-    color: #777;
-    margin-top: 5px;
-}
-
-pre {
-    background: #222;
-    color: #b8f5c7;
-    padding: 18px;
-    border-radius: 12px;
-    overflow-x: auto;
-    font-size: 12px;
-    min-height: 100px;
-    white-space: pre-wrap;
-    word-break: break-word;
-}
-
-.empty {
-    color: #888;
-    font-size: 14px;
-    padding: 20px 0;
-}
-
-@media(max-width: 750px) {
-    .layout {
-        grid-template-columns: 1fr;
-    }
-
-    .full {
-        grid-column: auto;
-    }
-}
-</style>
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
 </head>
 
 <body>
 
 <div class="container">
 
-    <div class="header">
-        <h1>Candidate Profile Tester</h1>
-        <p>JobNest Backend API Testing Dashboard</p>
+    <h1>JobNest - Job API Testing</h1>
+
+    <!-- CREATE / UPDATE JOB -->
+
+    <div class="card">
+
+        <h2>Create / Update Job</h2>
+
+        <label>Select HR Profile</label>
+        <select id="hr_id">
+            <option value="">Loading HR profiles...</option>
+        </select>
+
+        <label>Job Title</label>
+        <input
+            type="text"
+            id="job_title"
+            placeholder="Backend Developer"
+        >
+
+        <label>Job Description</label>
+        <textarea
+            id="job_description"
+            placeholder="Enter job description"
+        ></textarea>
+
+        <div class="grid">
+
+            <div>
+                <label>Category</label>
+                <select id="category">
+                    <option value="">Loading categories...</option>
+                </select>
+            </div>
+
+            <div>
+                <label>Subcategory</label>
+                <select id="subcategory">
+                    <option value="">Select category first</option>
+                </select>
+            </div>
+
+            <div>
+                <label>Required Experience (Years)</label>
+                <input
+                    type="number"
+                    id="required_exp"
+                    step="0.1"
+                    min="0"
+                    value="0"
+                >
+            </div>
+
+            <div>
+                <label>Minimum Score (0-100)</label>
+                <input
+                    type="number"
+                    id="minimum_score"
+                    min="0"
+                    max="100"
+                    value="0"
+                >
+            </div>
+
+            <div>
+                <label>Application Due Date</label>
+                <input type="date" id="due_date">
+            </div>
+
+        </div>
+
+        <button onclick="createJob()">Create Job</button>
+        <button onclick="updateJob()">Update Selected Job</button>
+
+        <button class="secondary" onclick="clearForm()">
+            Clear Form
+        </button>
+
     </div>
 
-    <div id="notification" class="notification"></div>
 
-    <div class="layout">
+    <!-- EXISTING JOBS DROPDOWN -->
 
-        <!-- CREATE / UPDATE PROFILE -->
-        <div class="card">
+    <div class="card">
 
-            <h2 id="formTitle">Create Candidate Profile</h2>
+        <h2>Select Existing Job</h2>
 
-            <label>Candidate Profile ID (For Update)</label>
-            <input type="number" id="candidateId" placeholder="Enter profile ID">
+        <label>Select Job</label>
 
-            <label>User ID</label>
-            <input type="number" id="userId" placeholder="Enter registered candidate user ID">
+        <select id="selected_job_id">
+            <option value="">Loading jobs...</option>
+        </select>
 
-            <label>Date of Birth</label>
-            <input type="date" id="dob">
+        <p class="muted">
+            Select a job to view, edit or delete it.
+        </p>
 
-            <label>Gender</label>
-            <select id="gender">
-                <option value="">Select Gender</option>
-                <option value="male">Male</option>
-                <option value="female">Female</option>
-                <option value="other">Other</option>
-            </select>
+        <button onclick="getJobById()">Get Job Details</button>
 
-            <label>Address</label>
-            <input type="text" id="address" placeholder="Enter address">
+        <button class="danger" onclick="deleteJob()">
+            Delete Selected Job
+        </button>
 
-            <label>Profile Picture</label>
-            <img id="imagePreview" class="preview"
-                 src="https://placehold.co/130x130?text=Profile"
-                 alt="Profile Preview">
-
-            <input type="file" id="profilePicture" accept="image/*">
-
-            <button onclick="createProfile()">Create Profile</button>
-            <button onclick="updateProfile()">Update Profile</button>
-            <button class="secondary" onclick="resetForm()">Clear Form</button>
-
-        </div>
+    </div>
 
 
-        <!-- PROFILE DETAILS -->
-        <div class="card">
+    <!-- JOB LIST -->
 
-            <h2>Get Candidate Profile</h2>
+    <div class="card">
 
-            <label>Candidate Profile ID</label>
-            <input type="number" id="detailId" placeholder="Enter candidate ID">
+        <h2>All Jobs</h2>
 
-            <button onclick="getProfile()">Get Profile</button>
-            <button class="secondary" onclick="getAllProfiles()">Get All Profiles</button>
+        <button onclick="getJobs()">Refresh Jobs</button>
 
-            <div style="margin-top:25px">
-                <h3 style="font-size:15px;margin-bottom:12px">API Response</h3>
-                <pre id="response">API response will appear here...</pre>
-            </div>
+        <div id="jobsList"></div>
 
-        </div>
+    </div>
 
 
-        <!-- ALL PROFILES -->
-        <div class="card full">
+    <!-- API RESPONSE -->
 
-            <h2>All Candidate Profiles</h2>
+    <div class="card">
 
-            <button onclick="getAllProfiles()">Refresh Profiles</button>
+        <h2>API Response</h2>
 
-            <div id="profilesList" style="margin-top:20px">
-                <p class="empty">Click Refresh Profiles to load data.</p>
-            </div>
-
-        </div>
-
-
-        <!-- DELETE -->
-        <div class="card full">
-
-            <h2>Delete Candidate Profile</h2>
-
-            <label>Candidate Profile ID</label>
-            <input type="number" id="deleteId" placeholder="Enter profile ID">
-
-            <button class="danger" onclick="deleteProfile()">Delete Profile</button>
-
-        </div>
+        <pre id="response">API response will appear here...</pre>
 
     </div>
 
@@ -306,419 +262,773 @@ pre {
 
 <script>
 
-// =====================================================
+// ==================================================
 // API CONFIGURATION
-// =====================================================
+// ==================================================
 
-const API_BASE = "http://127.0.0.1:8000/api/candidate-profiles/";
+const API = "http://127.0.0.1:8000";
 
+const ENDPOINTS = {
 
-// =====================================================
-// ELEMENTS
-// =====================================================
+    // HR profile list endpoint
+    hrProfiles: `${API}/api/hr-profiles/`,
 
-const notification = document.getElementById("notification");
-const responseBox = document.getElementById("response");
-const profilesList = document.getElementById("profilesList");
+    categories: `${API}/api/job-categories/`,
 
-let selectedImage = null;
+    subcategories: `${API}/api/job-subcategories/`,
 
+    jobs: `${API}/api/jobs/`,
 
-// =====================================================
-// NOTIFICATION
-// =====================================================
+    createJob: `${API}/api/jobs/create/`
 
-function showMessage(message, success = true) {
-
-    notification.style.display = "block";
-
-    notification.className = "notification " +
-        (success ? "success-msg" : "error-msg");
-
-    notification.textContent = message;
-
-    window.scrollTo({ top: 0, behavior: "smooth" });
-}
+};
 
 
-// =====================================================
-// API RESPONSE HANDLER
-// =====================================================
+// ==================================================
+// HEADERS
+// ==================================================
 
-async function apiRequest(url, options = {}) {
+function getHeaders() {
 
-    const response = await fetch(url, options);
+    const token = localStorage.getItem("accessToken");
 
-    const text = await response.text();
-
-    let result;
-
-    try {
-        result = text ? JSON.parse(text) : {};
-    } catch {
-        throw new Error("Server returned invalid JSON. Check API URL and Django server.");
-    }
-
-    responseBox.textContent = JSON.stringify(result, null, 4);
-
-    if (!response.ok) {
-        throw new Error(
-            result.message ||
-            JSON.stringify(result.data || result) ||
-            "API request failed"
-        );
-    }
-
-    return result;
-}
-
-
-// =====================================================
-// IMAGE PREVIEW
-// =====================================================
-
-document.getElementById("profilePicture").addEventListener("change", function(e) {
-
-    const file = e.target.files[0];
-
-    selectedImage = file || null;
-
-    if (!file) return;
-
-    if (!file.type.startsWith("image/")) {
-        showMessage("Please select a valid image file.", false);
-        this.value = "";
-        selectedImage = null;
-        return;
-    }
-
-    const reader = new FileReader();
-
-    reader.onload = function(event) {
-        document.getElementById("imagePreview").src = event.target.result;
+    const headers = {
+        "Content-Type": "application/json"
     };
 
-    reader.readAsDataURL(file);
-
-});
-
-
-// =====================================================
-// CREATE PROFILE
-// POST /api/candidate-profiles/create/
-// =====================================================
-
-async function createProfile() {
-
-    const userId = document.getElementById("userId").value;
-
-    if (!userId) {
-        showMessage("User ID is required.", false);
-        return;
+    if (token) {
+        headers["Authorization"] = `Bearer ${token}`;
     }
 
-    const formData = new FormData();
+    return headers;
 
-    formData.append("user_id", userId);
-
-    const dob = document.getElementById("dob").value;
-    const gender = document.getElementById("gender").value;
-    const address = document.getElementById("address").value;
-
-    if (dob) formData.append("date_of_birth", dob);
-    if (gender) formData.append("gender", gender);
-    if (address) formData.append("address", address);
-
-    if (selectedImage) {
-        formData.append("profile_picture", selectedImage);
-    }
-
-    try {
-
-        const result = await apiRequest(API_BASE + "create/", {
-            method: "POST",
-            body: formData
-        });
-
-        showMessage(result.message || "Profile created successfully.");
-
-        getAllProfiles();
-
-    } catch(error) {
-
-        showMessage(error.message, false);
-
-    }
 }
 
 
-// =====================================================
-// GET ALL PROFILES
-// GET /api/candidate-profiles/
-// =====================================================
+// ==================================================
+// RESPONSE DISPLAY
+// ==================================================
 
-async function getAllProfiles() {
+function showResponse(data) {
+
+    document.getElementById("response").textContent =
+        JSON.stringify(data, null, 4);
+
+}
+
+
+// ==================================================
+// API REQUEST HELPER
+// ==================================================
+
+async function apiRequest(url, options = {}, display = true) {
+
+    const response = await fetch(url, {
+
+        ...options,
+
+        headers: {
+            ...getHeaders(),
+            ...(options.headers || {})
+        }
+
+    });
+
+    const responseText = await response.text();
+
+    let data = null;
+
+    try {
+        data = responseText ? JSON.parse(responseText) : null;
+    } catch {
+        data = { raw_response: responseText };
+    }
+
+    if (display) {
+
+        showResponse({
+            status: response.status,
+            response: data
+        });
+
+    }
+
+    if (!response.ok) {
+
+        const message =
+            data?.message ||
+            JSON.stringify(data?.data || data);
+
+        throw new Error(message);
+
+    }
+
+    return data;
+
+}
+
+
+// ==================================================
+// GET ARRAY FROM API RESPONSE
+// ==================================================
+
+function getArray(result) {
+
+    if (Array.isArray(result?.data)) {
+        return result.data;
+    }
+
+    if (Array.isArray(result?.data?.results)) {
+        return result.data.results;
+    }
+
+    if (Array.isArray(result?.results)) {
+        return result.results;
+    }
+
+    return [];
+
+}
+
+
+// ==================================================
+// LOAD HR PROFILES
+// ==================================================
+
+async function loadHRProfiles() {
+
+    const select = document.getElementById("hr_id");
 
     try {
 
-        const result = await apiRequest(API_BASE);
+        const result = await apiRequest(
+            ENDPOINTS.hrProfiles,
+            { method: "GET" },
+            false
+        );
 
-        const profiles = result.data || [];
+        const profiles = getArray(result);
 
-        profilesList.innerHTML = "";
+        select.innerHTML =
+            '<option value="">Select HR Profile</option>';
 
-        if (!profiles.length) {
-            profilesList.innerHTML =
-                '<p class="empty">No candidate profiles found.</p>';
+        profiles.forEach(hr => {
+
+            const id =
+                hr.hr_id ??
+                hr.id ??
+                hr.profile_id;
+
+            if (id == null) {
+                return;
+            }
+
+            const name =
+                hr.full_name ||
+                hr.user?.full_name ||
+                hr.user_full_name ||
+                hr.user?.email ||
+                hr.email ||
+                `HR Profile #${id}`;
+
+            const option = document.createElement("option");
+
+            option.value = id;
+            option.textContent = `${name} (HR ID: ${id})`;
+
+            select.appendChild(option);
+
+        });
+
+        if (profiles.length === 0) {
+
+            select.innerHTML =
+                '<option value="">No HR profiles found</option>';
+
+        }
+
+    } catch (error) {
+
+        select.innerHTML =
+            '<option value="">Could not load HR profiles</option>';
+
+        showResponse({
+            error: "HR profiles could not be loaded.",
+            details: error.message
+        });
+
+    }
+
+}
+
+
+// ==================================================
+// LOAD CATEGORIES
+// ==================================================
+
+async function loadCategories() {
+
+    const select = document.getElementById("category");
+
+    try {
+
+        const result = await apiRequest(
+            ENDPOINTS.categories,
+            { method: "GET" },
+            false
+        );
+
+        const categories = getArray(result);
+
+        select.innerHTML =
+            '<option value="">Select Category</option>';
+
+        categories.forEach(category => {
+
+            const option = document.createElement("option");
+
+            option.value = category.category_id;
+            option.textContent = category.category_name;
+
+            select.appendChild(option);
+
+        });
+
+    } catch (error) {
+
+        select.innerHTML =
+            '<option value="">Could not load categories</option>';
+
+        console.error(error);
+
+    }
+
+}
+
+
+// ==================================================
+// LOAD SUBCATEGORIES
+// ==================================================
+
+async function loadSubcategories(categoryId, selectedId = null) {
+
+    const select = document.getElementById("subcategory");
+
+    if (!categoryId) {
+
+        select.innerHTML =
+            '<option value="">Select category first</option>';
+
+        return;
+
+    }
+
+    select.innerHTML =
+        '<option value="">Loading subcategories...</option>';
+
+    try {
+
+        const result = await apiRequest(
+            ENDPOINTS.subcategories,
+            { method: "GET" },
+            false
+        );
+
+        const subcategories = getArray(result);
+
+        const filtered = subcategories.filter(item =>
+            String(item.category) === String(categoryId)
+        );
+
+        select.innerHTML =
+            '<option value="">Select Subcategory</option>';
+
+        filtered.forEach(item => {
+
+            const option = document.createElement("option");
+
+            option.value = item.subcategory_id;
+            option.textContent = item.subcategory_name;
+
+            if (String(item.subcategory_id) === String(selectedId)) {
+                option.selected = true;
+            }
+
+            select.appendChild(option);
+
+        });
+
+        if (filtered.length === 0) {
+
+            select.innerHTML =
+                '<option value="">No subcategories found</option>';
+
+        }
+
+    } catch (error) {
+
+        select.innerHTML =
+            '<option value="">Could not load subcategories</option>';
+
+        console.error(error);
+
+    }
+
+}
+
+
+// ==================================================
+// CATEGORY CHANGE
+// ==================================================
+
+document.getElementById("category").addEventListener(
+    "change",
+    function() {
+
+        loadSubcategories(this.value);
+
+    }
+);
+
+
+// ==================================================
+// CREATE JOB
+// ==================================================
+
+async function createJob() {
+
+    const hrId = document.getElementById("hr_id").value;
+
+    const category = document.getElementById("category").value;
+
+    const subcategory = document.getElementById("subcategory").value;
+
+    if (!hrId || !category || !subcategory) {
+
+        alert("Please select HR, Category and Subcategory.");
+
+        return;
+
+    }
+
+    const payload = {
+
+        hr_id: Number(hrId),
+
+        category: Number(category),
+
+        subcategory: Number(subcategory),
+
+        job_title: document.getElementById("job_title").value,
+
+        job_description:
+            document.getElementById("job_description").value,
+
+        required_exp:
+            Number(document.getElementById("required_exp").value),
+
+        minimum_score:
+            Number(document.getElementById("minimum_score").value),
+
+        due_date:
+            document.getElementById("due_date").value
+
+    };
+
+    try {
+
+        const result = await apiRequest(
+            ENDPOINTS.createJob,
+            {
+                method: "POST",
+                body: JSON.stringify(payload)
+            }
+        );
+
+        alert("Job created successfully!");
+
+        await getJobs();
+
+        const createdJobId = result?.data?.job_id;
+
+        if (createdJobId) {
+
+            document.getElementById("selected_job_id").value =
+                createdJobId;
+
+        }
+
+    } catch (error) {
+
+        alert(error.message);
+
+    }
+
+}
+
+
+// ==================================================
+// LOAD ALL JOBS
+// ==================================================
+
+async function getJobs() {
+
+    try {
+
+        const result = await apiRequest(
+            ENDPOINTS.jobs,
+            { method: "GET" },
+            false
+        );
+
+        const jobs = getArray(result);
+
+        const select = document.getElementById("selected_job_id");
+
+        const previousValue = select.value;
+
+        select.innerHTML =
+            '<option value="">Select Existing Job</option>';
+
+        const container = document.getElementById("jobsList");
+
+        container.innerHTML = "";
+
+        if (jobs.length === 0) {
+
+            container.innerHTML = "<p>No jobs found.</p>";
+
+        }
+
+        jobs.forEach(job => {
+
+            // Dropdown option
+
+            const option = document.createElement("option");
+
+            option.value = job.job_id;
+
+            option.textContent =
+                `${job.job_title} (Job ID: ${job.job_id})`;
+
+            select.appendChild(option);
+
+
+            // Job listing
+
+            const div = document.createElement("div");
+
+            div.className = "job-item";
+
+            const title = document.createElement("h3");
+            title.textContent = job.job_title;
+
+            const info = document.createElement("p");
+
+            info.textContent =
+                `Job ID: ${job.job_id} | HR: ${job.hr_name || "N/A"} | Category: ${job.category_name || "Not assigned"} | Subcategory: ${job.subcategory_name || "Not assigned"}`;
+
+            const description = document.createElement("p");
+            description.textContent = job.job_description;
+
+            const editButton = document.createElement("button");
+
+            editButton.textContent = "Select / Edit";
+
+            editButton.onclick = async () => {
+
+                select.value = job.job_id;
+
+                await fillForm(job);
+
+            };
+
+            div.append(title, info, description, editButton);
+
+            container.appendChild(div);
+
+        });
+
+        if (jobs.some(job => String(job.job_id) === String(previousValue))) {
+
+            select.value = previousValue;
+
+        }
+
+        showResponse({
+            success: true,
+            message: "Jobs fetched",
+            total_jobs: jobs.length
+        });
+
+    } catch (error) {
+
+        showResponse({
+            success: false,
+            message: error.message
+        });
+
+    }
+
+}
+
+
+// ==================================================
+// FILL FORM FOR EDIT
+// ==================================================
+
+async function fillForm(job) {
+
+    document.getElementById("selected_job_id").value = job.job_id;
+
+    document.getElementById("hr_id").value = job.hr || "";
+
+    document.getElementById("job_title").value = job.job_title || "";
+
+    document.getElementById("job_description").value =
+        job.job_description || "";
+
+    document.getElementById("required_exp").value =
+        job.required_exp ?? 0;
+
+    document.getElementById("minimum_score").value =
+        job.minimum_score ?? 0;
+
+    document.getElementById("due_date").value =
+        job.due_date || "";
+
+    document.getElementById("category").value =
+        job.category || "";
+
+    await loadSubcategories(
+        job.category,
+        job.subcategory
+    );
+
+}
+
+
+// ==================================================
+// EXISTING JOB DROPDOWN CHANGE
+// ==================================================
+
+document.getElementById("selected_job_id").addEventListener(
+    "change",
+    async function() {
+
+        const id = this.value;
+
+        if (!id) {
             return;
         }
 
-        profiles.forEach(profile => {
+        try {
 
-            const imageUrl = profile.profile_picture
-                ? getImageUrl(profile.profile_picture)
-                : "https://placehold.co/100x100?text=No+Image";
+            const result = await apiRequest(
+                `${API}/api/jobs/${id}/`,
+                { method: "GET" }
+            );
 
-            const item = document.createElement("div");
+            if (result?.data) {
 
-            item.className = "profile-item";
+                await fillForm(result.data);
 
-            const img = document.createElement("img");
-            img.src = imageUrl;
-            img.alt = "Candidate profile";
-            img.onerror = function() {
-                this.src = "https://placehold.co/100x100?text=No+Image";
-            };
+            }
 
-            const info = document.createElement("div");
-            info.className = "profile-info";
+        } catch (error) {
 
-            const name = document.createElement("strong");
-            name.textContent = "Candidate ID: " + profile.candidate_id;
+            alert(error.message);
 
-            const details = document.createElement("p");
-            details.textContent =
-                "User ID: " + profile.user +
-                " | Gender: " + (profile.gender || "Not set");
-
-            info.append(name, details);
-
-            const button = document.createElement("button");
-            button.textContent = "View / Edit";
-            button.onclick = () => loadProfile(profile.candidate_id);
-
-            item.append(img, info, button);
-
-            profilesList.appendChild(item);
-
-        });
-
-        showMessage("Candidate profiles loaded successfully.");
-
-    } catch(error) {
-
-        showMessage(error.message, false);
+        }
 
     }
+);
+
+
+// ==================================================
+// UPDATE JOB
+// ==================================================
+
+async function updateJob() {
+
+    const id = document.getElementById("selected_job_id").value;
+
+    if (!id) {
+
+        alert("Please select an existing job.");
+
+        return;
+
+    }
+
+    const payload = {
+
+        category: Number(document.getElementById("category").value),
+
+        subcategory: Number(document.getElementById("subcategory").value),
+
+        job_title: document.getElementById("job_title").value,
+
+        job_description:
+            document.getElementById("job_description").value,
+
+        required_exp:
+            Number(document.getElementById("required_exp").value),
+
+        minimum_score:
+            Number(document.getElementById("minimum_score").value),
+
+        due_date:
+            document.getElementById("due_date").value
+
+    };
+
+    try {
+
+        await apiRequest(
+            `${API}/api/jobs/${id}/update/`,
+            {
+                method: "PATCH",
+                body: JSON.stringify(payload)
+            }
+        );
+
+        alert("Job updated successfully!");
+
+        await getJobs();
+
+    } catch (error) {
+
+        alert(error.message);
+
+    }
+
 }
 
 
-// =====================================================
-// GET SINGLE PROFILE
-// GET /api/candidate-profiles/<id>/
-// =====================================================
+// ==================================================
+// GET JOB DETAIL
+// ==================================================
 
-async function getProfile() {
+async function getJobById() {
 
-    const id = document.getElementById("detailId").value;
+    const id = document.getElementById("selected_job_id").value;
 
     if (!id) {
-        showMessage("Enter Candidate Profile ID.", false);
+
+        alert("Please select a job.");
+
+        return;
+
+    }
+
+    try {
+
+        const result = await apiRequest(
+            `${API}/api/jobs/${id}/`,
+            { method: "GET" }
+        );
+
+        if (result?.data) {
+
+            await fillForm(result.data);
+
+        }
+
+    } catch (error) {
+
+        alert(error.message);
+
+    }
+
+}
+
+
+// ==================================================
+// DELETE JOB
+// ==================================================
+
+async function deleteJob() {
+
+    const id = document.getElementById("selected_job_id").value;
+
+    if (!id) {
+
+        alert("Please select a job.");
+
+        return;
+
+    }
+
+    if (!confirm("Are you sure you want to delete this job?")) {
         return;
     }
 
     try {
 
-        const result = await apiRequest(API_BASE + id + "/");
+        await apiRequest(
+            `${API}/api/jobs/${id}/delete/`,
+            { method: "DELETE" }
+        );
 
-        const profile = result.data;
+        alert("Job deleted successfully!");
 
-        document.getElementById("candidateId").value = profile.candidate_id;
-        document.getElementById("userId").value = profile.user_id;
-        document.getElementById("dob").value = profile.date_of_birth || "";
-        document.getElementById("gender").value = profile.gender || "";
-        document.getElementById("address").value = profile.address || "";
+        clearForm();
 
-        document.getElementById("imagePreview").src =
-            profile.profile_picture
-                ? getImageUrl(profile.profile_picture)
-                : "https://placehold.co/130x130?text=No+Image";
+        await getJobs();
 
-        document.getElementById("formTitle").textContent = "Edit Candidate Profile";
+    } catch (error) {
 
-        selectedImage = null;
-        document.getElementById("profilePicture").value = "";
-
-        showMessage("Candidate profile retrieved successfully.");
-
-    } catch(error) {
-
-        showMessage(error.message, false);
+        alert(error.message);
 
     }
-}
-
-
-// =====================================================
-// LOAD PROFILE INTO FORM
-// =====================================================
-
-async function loadProfile(id) {
-
-    document.getElementById("detailId").value = id;
-
-    await getProfile();
-
-    document.getElementById("candidateId").scrollIntoView({
-        behavior: "smooth",
-        block: "center"
-    });
 
 }
 
 
-// =====================================================
-// UPDATE PROFILE
-// PATCH /api/candidate-profiles/<id>/update/
-// =====================================================
+// ==================================================
+// CLEAR FORM
+// ==================================================
 
-async function updateProfile() {
+function clearForm() {
 
-    const id = document.getElementById("candidateId").value;
+    document.getElementById("hr_id").value = "";
 
-    if (!id) {
-        showMessage("Enter Candidate Profile ID first.", false);
-        return;
-    }
+    document.getElementById("job_title").value = "";
 
-    const formData = new FormData();
+    document.getElementById("job_description").value = "";
 
-    const dob = document.getElementById("dob").value;
-    const gender = document.getElementById("gender").value;
-    const address = document.getElementById("address").value;
+    document.getElementById("required_exp").value = "0";
 
-    if (dob) formData.append("date_of_birth", dob);
-    if (gender) formData.append("gender", gender);
-    if (address) formData.append("address", address);
+    document.getElementById("minimum_score").value = "0";
 
-    if (selectedImage) {
-        formData.append("profile_picture", selectedImage);
-    }
+    document.getElementById("due_date").value = "";
 
-    try {
+    document.getElementById("category").value = "";
 
-        const result = await apiRequest(API_BASE + id + "/update/", {
-            method: "PATCH",
-            body: formData
-        });
+    document.getElementById("subcategory").innerHTML =
+        '<option value="">Select category first</option>';
 
-        showMessage(result.message || "Profile updated successfully.");
-
-        selectedImage = null;
-        document.getElementById("profilePicture").value = "";
-
-        getAllProfiles();
-
-    } catch(error) {
-
-        showMessage(error.message, false);
-
-    }
-}
-
-
-// =====================================================
-// DELETE PROFILE
-// DELETE /api/candidate-profiles/<id>/delete/
-// =====================================================
-
-async function deleteProfile() {
-
-    const id = document.getElementById("deleteId").value;
-
-    if (!id) {
-        showMessage("Enter Candidate Profile ID.", false);
-        return;
-    }
-
-    if (!confirm("Are you sure you want to delete this candidate profile?")) {
-        return;
-    }
-
-    try {
-
-        const result = await apiRequest(API_BASE + id + "/delete/", {
-            method: "DELETE"
-        });
-
-        showMessage(result.message || "Profile deleted successfully.");
-
-        getAllProfiles();
-
-    } catch(error) {
-
-        showMessage(error.message, false);
-
-    }
-}
-
-
-// =====================================================
-// IMAGE URL HANDLER
-// =====================================================
-
-function getImageUrl(path) {
-
-    if (!path) return "";
-
-    if (path.startsWith("http://") || path.startsWith("https://")) {
-        return path;
-    }
-
-    return "http://127.0.0.1:8000" +
-        (path.startsWith("/") ? path : "/" + path);
-}
-
-
-// =====================================================
-// RESET FORM
-// =====================================================
-
-function resetForm() {
-
-    document.getElementById("candidateId").value = "";
-    document.getElementById("userId").value = "";
-    document.getElementById("dob").value = "";
-    document.getElementById("gender").value = "";
-    document.getElementById("address").value = "";
-    document.getElementById("profilePicture").value = "";
-
-    document.getElementById("imagePreview").src =
-        "https://placehold.co/130x130?text=Profile";
-
-    document.getElementById("formTitle").textContent =
-        "Create Candidate Profile";
-
-    selectedImage = null;
+    document.getElementById("selected_job_id").value = "";
 
 }
 
 
-// =====================================================
+// ==================================================
 // INITIAL LOAD
-// =====================================================
+// ==================================================
 
-getAllProfiles();
+async function initializePage() {
+
+    await Promise.all([
+        loadHRProfiles(),
+        loadCategories(),
+        getJobs()
+    ]);
+
+}
+
+initializePage();
 
 </script>
 
