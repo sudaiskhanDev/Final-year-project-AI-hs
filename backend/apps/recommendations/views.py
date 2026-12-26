@@ -7,18 +7,17 @@ from rest_framework import status
 from apps.accounts.models import CandidateProfile
 
 from apps.recommendations.services.candidate_data import (
-    get_candidate_matching_data,
+    get_candidate_matching_data
 )
 
 from apps.recommendations.services.job_data import (
-    get_job_matching_data,
+    get_job_matching_data
 )
 
+from apps.recommendations.services.matching_service import (
+    match_candidate_with_jobs
+)
 
-# ============================================================
-# TEST RECOMMENDATION DATA API
-# GET /api/recommendations/test-data/
-# ============================================================
 
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
@@ -26,10 +25,7 @@ def recommendation_test_data(request):
 
     user = request.user
 
-    # --------------------------------------------------------
-    # 1. VERIFY CANDIDATE ROLE
-    # --------------------------------------------------------
-
+    # Check candidate role
     if user.role != "candidate":
         return Response({
             "success": False,
@@ -37,10 +33,7 @@ def recommendation_test_data(request):
             "data": None,
         }, status=status.HTTP_403_FORBIDDEN)
 
-    # --------------------------------------------------------
-    # 2. VERIFY CANDIDATE PROFILE
-    # --------------------------------------------------------
-
+    # Check candidate profile
     try:
         CandidateProfile.objects.get(user=user)
 
@@ -51,28 +44,32 @@ def recommendation_test_data(request):
             "data": None,
         }, status=status.HTTP_404_NOT_FOUND)
 
-    # --------------------------------------------------------
-    # 3. FETCH CANDIDATE MATCHING DATA
-    # --------------------------------------------------------
-
+    # Fetch candidate data
     candidate_data = get_candidate_matching_data(user)
 
-    # --------------------------------------------------------
-    # 4. FETCH JOB MATCHING DATA
-    # --------------------------------------------------------
-
+    # Fetch eligible jobs
     jobs_data = get_job_matching_data()
 
-    # --------------------------------------------------------
-    # 5. RETURN COMBINED RESPONSE
-    # --------------------------------------------------------
+    # Perform hybrid matching
+    matching_results = match_candidate_with_jobs(
+        candidate_data,
+        jobs_data
+    )
 
     return Response({
         "success": True,
-        "message": "Recommendation testing data fetched successfully.",
+        "message": "Recommendation matching completed successfully.",
+
         "data": {
             "candidate": candidate_data,
+
             "jobs": jobs_data,
+
             "total_jobs": len(jobs_data),
-        },
+
+            "matching_results": matching_results,
+
+            "total_matches_calculated": len(matching_results),
+        }
+
     }, status=status.HTTP_200_OK)
