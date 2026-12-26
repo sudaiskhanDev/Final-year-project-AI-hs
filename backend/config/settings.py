@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     "apps.workflows",
     "apps.dashboards",
     "apps.notifications",
+    "apps.recommendations",
 ]
 
 MIDDLEWARE = [
