@@ -34,6 +34,9 @@ urlpatterns = [
     # Notifications APIs
     path("api/notifications/", include("apps.notifications.urls")),
 
+    # Recommendations APIs
+    path("api/recommendations/", include("apps.recommendations.urls")),
+
 ]
 
 
