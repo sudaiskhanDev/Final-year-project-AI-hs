@@ -1,23 +1,44 @@
 
 from functools import lru_cache
+from pathlib import Path
 
 from sentence_transformers import SentenceTransformer, util
 
+
 # --------------------------------------------------
-# 1. Load Semantic Model
+# 1. Local Semantic Model Path
+# --------------------------------------------------
+
+BASE_DIR = Path(__file__).resolve().parents[3]
+
+MODEL_PATH = BASE_DIR / "ai_models" / "job_matching_model"
+
+
+# --------------------------------------------------
+# 2. Load Semantic Model
 # --------------------------------------------------
 
 @lru_cache(maxsize=1)
 def get_semantic_model():
     """
-    Model ko sirf ek dafa load karega.
+    Model ko local project directory se sirf ek dafa load karega.
     Agli requests mein cached model reuse hoga.
+    Internet download ki zaroorat nahi hogi.
     """
-    return SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
+
+    if not MODEL_PATH.is_dir():
+        raise FileNotFoundError(
+            f"Job matching model not found at: {MODEL_PATH}"
+        )
+
+    return SentenceTransformer(
+        str(MODEL_PATH),
+        local_files_only=True
+    )
 
 
 # --------------------------------------------------
-# 2. Structured Matching
+# 3. Structured Matching
 # --------------------------------------------------
 
 def calculate_structured_match(candidate_items, job_items):
@@ -59,7 +80,7 @@ def calculate_structured_match(candidate_items, job_items):
 
 
 # --------------------------------------------------
-# 3. Semantic Matching
+# 4. Semantic Matching
 # --------------------------------------------------
 
 def calculate_semantic_matches(candidate_data, jobs_data):
@@ -165,7 +186,7 @@ def calculate_semantic_matches(candidate_data, jobs_data):
 
 
 # --------------------------------------------------
-# 4. Hybrid Matching Engine
+# 5. Hybrid Matching Engine
 # --------------------------------------------------
 
 def match_candidate_with_jobs(candidate_data, jobs_data):
