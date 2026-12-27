@@ -189,14 +189,21 @@ def calculate_semantic_matches(candidate_data, jobs_data):
 # 5. Hybrid Matching Engine
 # --------------------------------------------------
 
+
+
+# --------------------------------------------------
+# 5. Hybrid Matching Engine
+# --------------------------------------------------
+
 def match_candidate_with_jobs(candidate_data, jobs_data):
     """
-    Structured + Semantic matching ko combine karta hai.
+    Candidate ko tamam jobs ke saath match karta hai.
 
-    Abhi final overall score calculate nahi hota.
-    Dono methods ke individual results return hote hain.
+    Structured + Semantic matching calculate karta hai
+    aur har job ka final weighted score bhi nikalta hai.
     """
 
+    # Step 1: Calculate semantic matching for all jobs
     semantic_results = calculate_semantic_matches(
         candidate_data,
         jobs_data,
@@ -204,15 +211,16 @@ def match_candidate_with_jobs(candidate_data, jobs_data):
 
     matching_results = []
 
+    # Step 2: Process each job
     for job in jobs_data:
 
-        # Structured skill matching
+        # Skills matching
         skill_result = calculate_structured_match(
             candidate_data.get("skills", []),
             job.get("skills", []),
         )
 
-        # Structured qualification matching
+        # Qualifications matching
         qualification_result = calculate_structured_match(
             candidate_data.get("qualifications", []),
             job.get("qualifications", []),
@@ -221,7 +229,8 @@ def match_candidate_with_jobs(candidate_data, jobs_data):
         # Semantic matching
         semantic_result = semantic_results[job["job_id"]]
 
-        matching_results.append({
+        # Step 3: Prepare individual matching result
+        matching_result = {
             "job_id": job["job_id"],
             "job_title": job["job_title"],
 
@@ -231,6 +240,139 @@ def match_candidate_with_jobs(candidate_data, jobs_data):
             },
 
             "semantic_matching": semantic_result,
-        })
+        }
+
+        # Step 4: Calculate final weighted score
+        final_score = calculate_final_match_score(
+            matching_result
+        )
+
+        # Step 5: Add final score
+        matching_result["final_match_score"] = final_score
+
+        # Step 6: Store complete result
+        matching_results.append(matching_result)
 
     return matching_results
+
+
+
+
+def calculate_final_match_score(matching_result):
+    """
+    Skills, Qualifications, Headline aur Summary
+    ke scores ko weighted formula se combine karta hai.
+
+    Weights:
+    Skills         = 40%
+    Qualifications = 20%
+    Headline       = 15%
+    Summary        = 25%
+    """
+
+    # 1. Get structured matching scores
+    structured = matching_result.get(
+        "structured_matching", {}
+    )
+
+    skills_score = structured.get(
+        "skills", {}
+    ).get("score")
+
+    qualifications_score = structured.get(
+        "qualifications", {}
+    ).get("score")
+
+    # 2. Get semantic matching scores
+    semantic = matching_result.get(
+        "semantic_matching", {}
+    )
+
+    headline_similarity = semantic.get(
+        "headline_similarity"
+    )
+
+    summary_similarity = semantic.get(
+        "summary_similarity"
+    )
+
+    # 3. Normalize cosine similarity to 0-100
+    def normalize_similarity(value):
+        if value is None:
+            return None
+
+        return max(0, min(100, (value + 1) * 50))
+
+    headline_score = normalize_similarity(
+        headline_similarity
+    )
+
+    summary_score = normalize_similarity(
+        summary_similarity
+    )
+
+    # 4. Define weights
+    weights = {
+        "skills": 0.40,
+        "qualifications": 0.20,
+        "headline": 0.15,
+        "summary": 0.25,
+    }
+
+    # 5. Collect available scores
+    available_scores = {
+        "skills": skills_score,
+        "qualifications": qualifications_score,
+        "headline": headline_score,
+        "summary": summary_score,
+    }
+
+    # 6. Calculate weighted score
+    total_weight = 0
+    final_score = 0
+
+    for component, score in available_scores.items():
+
+        if score is not None:
+            weight = weights[component]
+
+            final_score += score * weight
+            total_weight += weight
+
+    # No matching data available
+    if total_weight == 0:
+        return None
+
+    # 7. Adjust weights if some components are unavailable
+    final_score = final_score / total_weight
+
+    return round(final_score, 2)
+
+
+
+
+# --------------------------------------------------
+# 6. Filter Recommended Jobs
+# --------------------------------------------------
+
+def filter_recommended_jobs(matching_results, minimum_score=88):
+    """
+    Minimum matching score ke basis par jobs filter karta hai
+    aur highest score wali job pehle return karta hai.
+    """
+
+    # Step 1: Keep jobs with a valid final score
+    recommended_jobs = [
+        job for job in matching_results
+        if job.get("final_match_score") is not None
+        and job["final_match_score"] >= minimum_score
+    ]
+
+    # Step 2: Sort jobs by final score (highest first)
+    recommended_jobs.sort(
+        key=lambda job: job["final_match_score"],
+        reverse=True
+    )
+
+    # Step 3: Return recommended jobs
+    return recommended_jobs

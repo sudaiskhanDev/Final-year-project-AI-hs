@@ -15,7 +15,8 @@ from apps.recommendations.services.job_data import (
 )
 
 from apps.recommendations.services.matching_service import (
-    match_candidate_with_jobs
+    match_candidate_with_jobs,
+    filter_recommended_jobs
 )
 
 
@@ -44,7 +45,7 @@ def recommendation_test_data(request):
             "data": None,
         }, status=status.HTTP_404_NOT_FOUND)
 
-    # Fetch candidate data
+    # Fetch candidate matching data
     candidate_data = get_candidate_matching_data(user)
 
     # Fetch eligible jobs
@@ -56,6 +57,15 @@ def recommendation_test_data(request):
         jobs_data
     )
 
+    # Minimum recommendation score
+    minimum_match_score = 88
+
+    # Filter recommended jobs
+    recommended_jobs = filter_recommended_jobs(
+        matching_results,
+        minimum_score=minimum_match_score
+    )
+
     return Response({
         "success": True,
         "message": "Recommendation matching completed successfully.",
@@ -63,13 +73,20 @@ def recommendation_test_data(request):
         "data": {
             "candidate": candidate_data,
 
+            # All eligible jobs
             "jobs": jobs_data,
-
             "total_jobs": len(jobs_data),
 
+            # Matching calculations for all jobs
             "matching_results": matching_results,
-
             "total_matches_calculated": len(matching_results),
+
+            # Filtered and sorted recommendations
+            "recommended_jobs": recommended_jobs,
+            "total_recommended_jobs": len(recommended_jobs),
+
+            # Recommendation threshold
+            "minimum_match_score": minimum_match_score,
         }
 
     }, status=status.HTTP_200_OK)
