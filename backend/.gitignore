@@ -42,3 +42,11 @@ ai_models/
 *.onnx
 *.h5
 *.pkl
+
+
+
+
+
+
+# Face verification pretrained model weights
+face_verification/models/
