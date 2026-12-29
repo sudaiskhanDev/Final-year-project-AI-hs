@@ -46,13 +46,17 @@ from .candidate_views.qualifications_views import (
     candidate_delete_qualification,
 )
 
-# Candidate Applications
 from .candidate_views.applications_views import (
     candidate_create_application,
     candidate_my_applications,
     candidate_application_detail,
     candidate_update_application,
     candidate_delete_application,
+)
+
+# Candidate CV Processing
+from .candidate_views.cv_processing_views import (
+    process_candidate_cv_view,
 )
 
 
@@ -106,6 +110,16 @@ urlpatterns = [
         "candidate/my-resumes/<int:resume_id>/delete/",
         candidate_delete_resume,
         name="candidate-delete-resume",
+    ),
+
+    # ==========================================
+    # Candidate CV Processing API
+    # ==========================================
+
+    path(
+        "candidate/cv-processing/",
+        process_candidate_cv_view,
+        name="candidate-cv-processing",
     ),
 
     # ==========================================
