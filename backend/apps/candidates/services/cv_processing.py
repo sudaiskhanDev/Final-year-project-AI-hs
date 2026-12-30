@@ -1,11 +1,8 @@
-
 import re
 import calendar
 
 from datetime import date
 from difflib import get_close_matches
-
-from django.db.models import QuerySet
 
 from apps.masterdata.models import Skill, Qualification, Language
 
@@ -17,9 +14,11 @@ from apps.masterdata.models import Skill, Qualification, Language
 def normalize_text(value):
     """
     Normalize text for consistent matching.
-    Example:
-        React.js -> react js
-        RESTful APIs -> restful apis
+
+    Examples:
+        React.js       -> react.js
+        RESTful APIs   -> restful apis
+        Scikit-Learn   -> scikit-learn
     """
 
     if not value:
@@ -41,25 +40,32 @@ SKILL_ALIASES = {
     "react js": "react",
     "reactjs": "react",
     "react.js": "react",
+
     "node js": "node.js",
     "nodejs": "node.js",
+
     "vue js": "vue.js",
     "vuejs": "vue.js",
+
     "next js": "next.js",
     "nextjs": "next.js",
+
     "nuxt js": "nuxt.js",
-    "typescript": "typescript",
+    "nuxtjs": "nuxt.js",
+
     "js": "javascript",
+
     "html5": "html",
     "css3": "css",
+
     "restful api": "rest apis",
     "restful apis": "rest apis",
     "rest api": "rest apis",
-    "rest apis": "rest apis",
-    "machine learning": "machine learning",
+
     "ml": "machine learning",
+
     "ai": "artificial intelligence",
-    "artificial intelligence": "artificial intelligence",
+
     "postgres": "postgresql",
     "mongo": "mongodb",
 }
@@ -67,7 +73,11 @@ SKILL_ALIASES = {
 
 def canonicalize_skill(value):
     normalized = normalize_text(value)
-    return SKILL_ALIASES.get(normalized, normalized)
+
+    return SKILL_ALIASES.get(
+        normalized,
+        normalized,
+    )
 
 
 # ============================================================
@@ -78,28 +88,40 @@ QUALIFICATION_ALIASES = {
     "bachelor": "bachelor",
     "bachelors": "bachelor",
     "bachelor degree": "bachelor",
-    "bachelor's degree": "bachelor",
+    "bachelors degree": "bachelor",
+    "bachelor s degree": "bachelor",
+
     "bs": "bs",
     "bsc": "bsc",
     "bscs": "bscs",
     "be": "be",
     "bba": "bba",
+
     "master": "master",
     "masters": "master",
     "master degree": "master",
-    "master's degree": "master",
+    "masters degree": "master",
+    "master s degree": "master",
+
     "ms": "ms",
     "msc": "msc",
     "mcs": "mcs",
     "mba": "mba",
+
     "phd": "phd",
+    "ph.d.": "phd",
+    "ph d": "phd",
     "doctorate": "phd",
 }
 
 
 def canonicalize_qualification(value):
     normalized = normalize_text(value)
-    return QUALIFICATION_ALIASES.get(normalized, normalized)
+
+    return QUALIFICATION_ALIASES.get(
+        normalized,
+        normalized,
+    )
 
 
 # ============================================================
@@ -118,8 +140,8 @@ PROFICIENCY_ALIASES = {
     "advanced": "fluent",
     "proficient": "fluent",
     "professional": "fluent",
-    "native or bilingual": "native",
 
+    "native or bilingual": "native",
     "native": "native",
     "mother tongue": "native",
 }
@@ -174,6 +196,59 @@ def get_master_records(queryset, id_field, name_field):
     )
 
 
+def deduplicate_master_records(
+    records,
+    id_field,
+):
+    """
+    Remove duplicate master records by ID.
+    """
+
+    result = []
+    seen_ids = set()
+
+    for record in records:
+
+        master_id = record[id_field]
+
+        if master_id in seen_ids:
+            continue
+
+        seen_ids.add(master_id)
+        result.append(record)
+
+    return result
+
+
+def format_suggestion_records(
+    records,
+    id_field,
+    name_field,
+):
+    """
+    Prepare suggestions for frontend review.
+    """
+
+    result = []
+    seen_ids = set()
+
+    for record in records:
+
+        master_id = record[id_field]
+
+        if master_id in seen_ids:
+            continue
+
+        seen_ids.add(master_id)
+
+        result.append({
+            "id": master_id,
+            "name": record[name_field],
+        })
+
+    return result
+
+
 # ============================================================
 # MASTER DATA MATCHING ENGINE
 # ============================================================
@@ -188,79 +263,214 @@ def match_master_records(
     """
     Matching priority:
 
-    1. Exact match
-    2. Controlled alias match
-    3. Fuzzy suggestion (never auto-approved)
+    1. Exact matching
+    2. Controlled alias matching
+    3. Fuzzy suggestions
 
-    Duplicate master IDs are combined.
+    Important rules:
+
+    - Exact matching uses original normalized names.
+    - Alias matching uses canonical names.
+    - One extracted entry cannot automatically match
+      multiple master IDs.
+    - Ambiguous matches require candidate review.
+    - Fuzzy matching never automatically approves a match.
     """
 
     if canonicalizer is None:
         canonicalizer = normalize_text
 
-    master_lookup = {}
+    # --------------------------------------------------------
+    # 1. Build separate exact and canonical lookups
+    # --------------------------------------------------------
+
+    exact_lookup = {}
+    canonical_lookup = {}
 
     for record in master_records:
 
         master_name = record[name_field]
-        normalized_name = canonicalizer(master_name)
+
+        # Original normalized name.
+        normalized_name = normalize_text(master_name)
+
+        # Canonicalized name.
+        canonical_name = canonicalizer(master_name)
 
         if normalized_name:
-            master_lookup.setdefault(
-                normalized_name, []
+
+            exact_lookup.setdefault(
+                normalized_name,
+                [],
             ).append(record)
 
+        if canonical_name:
+
+            canonical_lookup.setdefault(
+                canonical_name,
+                [],
+            ).append(record)
+
+    # --------------------------------------------------------
+    # 2. Prepare matching results
+    # --------------------------------------------------------
+
     matched_by_id = {}
+
     unmatched = []
+
     suggestions = []
+
+    # --------------------------------------------------------
+    # 3. Process extracted values
+    # --------------------------------------------------------
 
     for raw_value in unique_strings(extracted_values):
 
         normalized_value = normalize_text(raw_value)
+
         canonical_value = canonicalizer(raw_value)
 
-        if not canonical_value:
+        if not normalized_value or not canonical_value:
             continue
 
+        selected_records = []
+        match_type = None
+
         # ----------------------------------------------------
-        # 1. Exact matching
+        # STEP A: EXACT MATCHING
         # ----------------------------------------------------
 
-        exact_records = master_lookup.get(
-            normalized_value, []
+        exact_records = deduplicate_master_records(
+            exact_lookup.get(normalized_value, []),
+            id_field,
         )
 
+        if exact_records:
+
+            if len(exact_records) == 1:
+
+                selected_records = exact_records
+                match_type = "exact"
+
+            else:
+
+                # Multiple records have the same normalized
+                # name. Do not automatically select all.
+                suggestions.append({
+                    "raw_value": raw_value,
+                    "reason": "ambiguous_exact_match",
+                    "suggestions": format_suggestion_records(
+                        exact_records,
+                        id_field,
+                        name_field,
+                    ),
+                })
+
+                continue
+
         # ----------------------------------------------------
-        # 2. Alias matching
+        # STEP B: CONTROLLED ALIAS MATCHING
         # ----------------------------------------------------
 
-        alias_records = []
+        if not selected_records:
 
-        if not exact_records:
-            alias_records = master_lookup.get(
-                canonical_value, []
+            alias_records = deduplicate_master_records(
+                canonical_lookup.get(canonical_value, []),
+                id_field,
             )
 
-        selected_records = exact_records or alias_records
+            if alias_records:
+
+                # Prefer the master record whose original
+                # normalized name equals the canonical target.
+                #
+                # Example:
+                # React    -> canonical target "react"
+                # React.js -> canonical target "react"
+                #
+                # If both are present in master data, the
+                # canonical target "React" is preferred for
+                # an alias such as "React JS".
+
+                preferred_records = [
+                    record
+                    for record in alias_records
+                    if normalize_text(record[name_field])
+                    == canonical_value
+                ]
+
+                if len(preferred_records) == 1:
+
+                    selected_records = preferred_records
+                    match_type = "alias"
+
+                elif len(preferred_records) > 1:
+
+                    suggestions.append({
+                        "raw_value": raw_value,
+                        "reason": "ambiguous_alias_match",
+                        "suggestions": format_suggestion_records(
+                            preferred_records,
+                            id_field,
+                            name_field,
+                        ),
+                    })
+
+                    continue
+
+                elif len(alias_records) == 1:
+
+                    selected_records = alias_records
+                    match_type = "alias"
+
+                else:
+
+                    # More than one possible master record.
+                    # Do not automatically approve.
+                    suggestions.append({
+                        "raw_value": raw_value,
+                        "reason": "ambiguous_alias_match",
+                        "suggestions": format_suggestion_records(
+                            alias_records,
+                            id_field,
+                            name_field,
+                        ),
+                    })
+
+                    continue
+
+        # ----------------------------------------------------
+        # STEP C: SAVE APPROVED MATCH
+        # ----------------------------------------------------
 
         if selected_records:
 
-            match_type = (
-                "exact" if exact_records else "alias"
-            )
+            record = selected_records[0]
 
-            for record in selected_records:
+            master_id = record[id_field]
 
-                master_id = record[id_field]
+            if master_id not in matched_by_id:
 
-                if master_id not in matched_by_id:
+                matched_by_id[master_id] = {
+                    "id": master_id,
+                    "name": record[name_field],
+                    "match_type": match_type,
+                    "matched_raw_values": [],
+                }
 
-                    matched_by_id[master_id] = {
-                        "id": master_id,
-                        "name": record[name_field],
-                        "match_type": match_type,
-                        "matched_raw_values": [],
-                    }
+            else:
+
+                # Exact match has higher priority than alias.
+                if (
+                    match_type == "exact"
+                    and matched_by_id[master_id]["match_type"] != "exact"
+                ):
+                    matched_by_id[master_id]["match_type"] = "exact"
+
+            if raw_value not in matched_by_id[master_id][
+                "matched_raw_values"
+            ]:
 
                 matched_by_id[master_id][
                     "matched_raw_values"
@@ -269,12 +479,14 @@ def match_master_records(
             continue
 
         # ----------------------------------------------------
-        # 3. Fuzzy suggestions only
+        # STEP D: FUZZY SUGGESTIONS
         # ----------------------------------------------------
+
+        available_names = list(canonical_lookup.keys())
 
         close_names = get_close_matches(
             canonical_value,
-            list(master_lookup.keys()),
+            available_names,
             n=3,
             cutoff=0.78,
         )
@@ -285,21 +497,27 @@ def match_master_records(
 
             for close_name in close_names:
 
-                for record in master_lookup[close_name]:
-
-                    suggested_records.append({
-                        "id": record[id_field],
-                        "name": record[name_field],
-                    })
+                suggested_records.extend(
+                    canonical_lookup[close_name]
+                )
 
             suggestions.append({
                 "raw_value": raw_value,
-                "suggestions": suggested_records,
+                "reason": "fuzzy_match",
+                "suggestions": format_suggestion_records(
+                    suggested_records,
+                    id_field,
+                    name_field,
+                ),
             })
 
         else:
 
             unmatched.append(raw_value)
+
+    # --------------------------------------------------------
+    # 4. Final matching result
+    # --------------------------------------------------------
 
     return {
         "matched": list(matched_by_id.values()),
@@ -326,6 +544,7 @@ def extract_skills(cv_data):
     all_skills = skills_data.get("all_skills")
 
     if isinstance(all_skills, list) and all_skills:
+
         return unique_strings(all_skills)
 
     combined = []
@@ -350,11 +569,12 @@ def extract_skills(cv_data):
 
 def extract_qualifications(cv_data):
     """
-    Extract qualifications from both:
+    Extract qualifications from:
     - qualifications[]
     - education[].degree
 
     Degree and field are kept separate.
+    Combined degree + field is also considered.
     """
 
     extracted = []
@@ -366,6 +586,7 @@ def extract_qualifications(cv_data):
         for item in qualifications:
 
             if isinstance(item, str):
+
                 extracted.append(item)
 
             elif isinstance(item, dict):
@@ -395,11 +616,10 @@ def extract_qualifications(cv_data):
             if degree:
                 extracted.append(degree)
 
-            # Combined form can match a master record such as
-            # "BS Software Engineering".
             if degree and field:
 
                 combined = f"{degree} {field}"
+
                 extracted.append(combined)
 
     return unique_strings(extracted)
@@ -417,6 +637,7 @@ def extract_languages(cv_data):
         return []
 
     result = []
+
     seen = set()
 
     for item in languages:
@@ -461,8 +682,11 @@ def extract_languages(cv_data):
 
         result.append({
             "language": language_name,
+
             "raw_proficiency": str(proficiency),
+
             "proficiency_lvl": normalized_level,
+
             "proficiency_valid": normalized_level is not None,
         })
 
@@ -495,19 +719,25 @@ def match_languages(extracted_languages, master_records):
         for raw_value in matched["matched_raw_values"]:
 
             language_data = proficiency_lookup.get(
-                normalize_text(raw_value), {}
+                normalize_text(raw_value),
+                {},
             )
 
             details.append({
                 "raw_value": raw_value,
+
                 "raw_proficiency": language_data.get(
-                    "raw_proficiency", ""
+                    "raw_proficiency",
+                    "",
                 ),
+
                 "proficiency_lvl": language_data.get(
                     "proficiency_lvl"
                 ),
+
                 "proficiency_valid": language_data.get(
-                    "proficiency_valid", False
+                    "proficiency_valid",
+                    False,
                 ),
             })
 
@@ -523,10 +753,10 @@ def match_languages(extracted_languages, master_records):
 def normalize_experience_date(value, is_end_date=False):
     """
     Supported formats:
-    YYYY-MM-DD
-    YYYY-MM
-    YYYY
-    present / current
+        YYYY-MM-DD
+        YYYY-MM
+        YYYY
+        present / current
 
     Returns ISO date string or None.
     """
@@ -536,18 +766,29 @@ def normalize_experience_date(value, is_end_date=False):
 
     value = str(value).strip().lower()
 
-    if value in ("present", "current", "currently", "ongoing"):
+    if value in (
+        "present",
+        "current",
+        "currently",
+        "ongoing",
+    ):
         return None
 
     # YYYY-MM-DD
     try:
+
         parsed = date.fromisoformat(value)
+
         return parsed.isoformat()
+
     except ValueError:
         pass
 
     # YYYY-MM
-    match = re.fullmatch(r"(\d{4})-(\d{1,2})", value)
+    match = re.fullmatch(
+        r"(\d{4})-(\d{1,2})",
+        value,
+    )
 
     if match:
 
@@ -555,7 +796,10 @@ def normalize_experience_date(value, is_end_date=False):
         month = int(match.group(2))
 
         if month < 1 or month > 12:
-            raise ValueError("Invalid month in experience date.")
+
+            raise ValueError(
+                "Invalid month in experience date."
+            )
 
         day = (
             calendar.monthrange(year, month)[1]
@@ -563,7 +807,11 @@ def normalize_experience_date(value, is_end_date=False):
             else 1
         )
 
-        return date(year, month, day).isoformat()
+        return date(
+            year,
+            month,
+            day,
+        ).isoformat()
 
     # YYYY
     match = re.fullmatch(r"\d{4}", value)
@@ -573,9 +821,18 @@ def normalize_experience_date(value, is_end_date=False):
         year = int(value)
 
         if is_end_date:
-            return date(year, 12, 31).isoformat()
 
-        return date(year, 1, 1).isoformat()
+            return date(
+                year,
+                12,
+                31,
+            ).isoformat()
+
+        return date(
+            year,
+            1,
+            1,
+        ).isoformat()
 
     raise ValueError(
         f"Unsupported experience date format: {value}"
@@ -616,39 +873,54 @@ def prepare_experiences(cv_data):
         errors = []
 
         if not company:
-            errors.append("Company name is missing.")
+            errors.append(
+                "Company name is missing."
+            )
 
         if not designation:
-            errors.append("Job designation is missing.")
+            errors.append(
+                "Job designation is missing."
+            )
 
         try:
+
             start_date = normalize_experience_date(
                 raw_start
             )
+
         except ValueError as error:
+
             start_date = None
             errors.append(str(error))
 
         try:
+
             end_date = normalize_experience_date(
                 raw_end,
                 is_end_date=True,
             )
+
         except ValueError as error:
+
             end_date = None
             errors.append(str(error))
 
         if not start_date:
-            errors.append("Valid start date is required.")
+
+            errors.append(
+                "Valid start date is required."
+            )
 
         if start_date and end_date:
 
             if end_date < start_date:
+
                 errors.append(
                     "End date cannot be earlier than start date."
                 )
 
         responsibilities = item.get("responsibilities") or []
+
         technologies = item.get("technologies") or []
 
         if not isinstance(responsibilities, list):
@@ -659,18 +931,35 @@ def prepare_experiences(cv_data):
 
         prepared.append({
             "index": index,
+
             "company_name": company,
+
             "designation": designation,
+
             "location": item.get("location"),
+
             "employment_type": item.get("employment_type"),
+
             "start_date": start_date,
+
             "end_date": end_date,
-            "is_current": bool(item.get("is_current")),
+
+            "is_current": (
+                item.get("is_current") is True
+                or str(item.get("is_current", "")).lower()
+                in ("true", "1", "yes")
+            ),
+
             "duration_months": item.get("duration_months"),
+
             "responsibilities": responsibilities,
+
             "technologies": unique_strings(technologies),
+
             "raw_text": item.get("raw_text"),
+
             "is_valid": len(errors) == 0,
+
             "validation_errors": errors,
         })
 
@@ -691,6 +980,7 @@ def process_candidate_cv(cv_data):
     """
 
     if not isinstance(cv_data, dict):
+
         raise ValueError(
             "CV parser data must be a JSON object."
         )
@@ -718,21 +1008,25 @@ def process_candidate_cv(cv_data):
     )
 
     # --------------------------------------------------------
-    # 2. Extract skills
+    # 2. Extract and match skills
     # --------------------------------------------------------
 
     extracted_skills = extract_skills(cv_data)
 
     skills_result = match_master_records(
         extracted_values=extracted_skills,
+
         master_records=skill_records,
+
         id_field="skill_id",
+
         name_field="skill_name",
+
         canonicalizer=canonicalize_skill,
     )
 
     # --------------------------------------------------------
-    # 3. Extract qualifications
+    # 3. Extract and match qualifications
     # --------------------------------------------------------
 
     extracted_qualifications = extract_qualifications(
@@ -741,9 +1035,13 @@ def process_candidate_cv(cv_data):
 
     qualifications_result = match_master_records(
         extracted_values=extracted_qualifications,
+
         master_records=qualification_records,
+
         id_field="qualification_id",
+
         name_field="qualification_name",
+
         canonicalizer=canonicalize_qualification,
     )
 
@@ -751,7 +1049,9 @@ def process_candidate_cv(cv_data):
     # 4. Extract and match languages
     # --------------------------------------------------------
 
-    extracted_languages = extract_languages(cv_data)
+    extracted_languages = extract_languages(
+        cv_data
+    )
 
     languages_result = match_languages(
         extracted_languages,
@@ -762,7 +1062,9 @@ def process_candidate_cv(cv_data):
     # 5. Prepare experience
     # --------------------------------------------------------
 
-    prepared_experiences = prepare_experiences(cv_data)
+    prepared_experiences = prepare_experiences(
+        cv_data
+    )
 
     # --------------------------------------------------------
     # 6. Extract summary and personal information
@@ -782,6 +1084,7 @@ def process_candidate_cv(cv_data):
     # --------------------------------------------------------
 
     projects = cv_data.get("projects") or []
+
     certifications = cv_data.get("certifications") or []
 
     if not isinstance(projects, list):
@@ -795,40 +1098,63 @@ def process_candidate_cv(cv_data):
     # --------------------------------------------------------
 
     processing_summary = {
+
         "skills": {
             "extracted": len(extracted_skills),
+
             "matched": len(skills_result["matched"]),
+
             "unmatched": len(skills_result["unmatched"]),
+
             "suggestions": len(skills_result["suggestions"]),
+
+            "review_required": len(skills_result["suggestions"]),
         },
 
         "qualifications": {
             "extracted": len(extracted_qualifications),
+
             "matched": len(qualifications_result["matched"]),
+
             "unmatched": len(qualifications_result["unmatched"]),
+
             "suggestions": len(qualifications_result["suggestions"]),
+
+            "review_required": len(
+                qualifications_result["suggestions"]
+            ),
         },
 
         "languages": {
             "extracted": len(extracted_languages),
+
             "matched": len(languages_result["matched"]),
+
             "unmatched": len(languages_result["unmatched"]),
+
             "suggestions": len(languages_result["suggestions"]),
+
+            "review_required": len(languages_result["suggestions"]),
         },
 
         "experience": {
             "extracted": len(prepared_experiences),
+
             "valid": sum(
-                1 for item in prepared_experiences
+                1
+                for item in prepared_experiences
                 if item["is_valid"]
             ),
+
             "invalid": sum(
-                1 for item in prepared_experiences
+                1
+                for item in prepared_experiences
                 if not item["is_valid"]
             ),
         },
 
         "projects": len(projects),
+
         "certifications": len(certifications),
     }
 
@@ -837,6 +1163,7 @@ def process_candidate_cv(cv_data):
     # --------------------------------------------------------
 
     return {
+
         "personal_information": personal_information,
 
         "summary": summary,
