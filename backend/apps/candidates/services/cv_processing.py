@@ -13,6 +13,7 @@ from apps.masterdata.models import Skill, Qualification, Language
 # ============================================================
 
 def normalize_text(value):
+
     if not value:
         return ""
 
@@ -63,8 +64,13 @@ SKILL_ALIASES = {
 
 
 def canonicalize_skill(value):
+
     normalized = normalize_text(value)
-    return SKILL_ALIASES.get(normalized, normalized)
+
+    return SKILL_ALIASES.get(
+        normalized,
+        normalized
+    )
 
 
 # ============================================================
@@ -72,6 +78,7 @@ def canonicalize_skill(value):
 # ============================================================
 
 QUALIFICATION_ALIASES = {
+
     "bachelor": "bachelor",
     "bachelors": "bachelor",
     "bachelor degree": "bachelor",
@@ -103,8 +110,13 @@ QUALIFICATION_ALIASES = {
 
 
 def canonicalize_qualification(value):
+
     normalized = normalize_text(value)
-    return QUALIFICATION_ALIASES.get(normalized, normalized)
+
+    return QUALIFICATION_ALIASES.get(
+        normalized,
+        normalized
+    )
 
 
 # ============================================================
@@ -112,6 +124,7 @@ def canonicalize_qualification(value):
 # ============================================================
 
 PROFICIENCY_ALIASES = {
+
     "basic": "basic",
     "beginner": "basic",
     "elementary": "basic",
@@ -131,7 +144,9 @@ PROFICIENCY_ALIASES = {
 
 
 def normalize_proficiency(value):
+
     normalized = normalize_text(value)
+
     return PROFICIENCY_ALIASES.get(normalized)
 
 
@@ -140,6 +155,7 @@ def normalize_proficiency(value):
 # ============================================================
 
 def unique_strings(values):
+
     result = []
     seen = set()
 
@@ -165,10 +181,17 @@ def unique_strings(values):
 
 
 def get_master_records(queryset, id_field, name_field):
-    return list(queryset.values(id_field, name_field))
+
+    return list(
+        queryset.values(
+            id_field,
+            name_field
+        )
+    )
 
 
 def deduplicate_master_records(records, id_field):
+
     result = []
     seen_ids = set()
 
@@ -186,6 +209,7 @@ def deduplicate_master_records(records, id_field):
 
 
 def format_suggestion_records(records, id_field, name_field):
+
     result = []
     seen_ids = set()
 
@@ -217,6 +241,7 @@ def match_master_records(
     name_field,
     canonicalizer=None,
 ):
+
     """
     Matching priority:
 
@@ -241,13 +266,17 @@ def match_master_records(
         canonical_name = canonicalizer(master_name)
 
         if normalized_name:
+
             exact_lookup.setdefault(
-                normalized_name, []
+                normalized_name,
+                []
             ).append(record)
 
         if canonical_name:
+
             canonical_lookup.setdefault(
-                canonical_name, []
+                canonical_name,
+                []
             ).append(record)
 
     matched_by_id = {}
@@ -402,6 +431,7 @@ def match_master_records(
             suggested_records = []
 
             for close_name in close_names:
+
                 suggested_records.extend(
                     canonical_lookup[close_name]
                 )
@@ -417,6 +447,7 @@ def match_master_records(
             })
 
         else:
+
             unmatched.append(raw_value)
 
     return {
@@ -459,12 +490,16 @@ def extract_skills(cv_data):
 
 
 # ============================================================
-# QUALIFICATIONS EXTRACTION
+# QUALIFICATIONS EXTRACTION - UPDATED
 # ============================================================
 
 def extract_qualifications(cv_data):
 
     extracted = []
+
+    # --------------------------------------------------------
+    # 1. EXISTING QUALIFICATIONS
+    # --------------------------------------------------------
 
     qualifications = cv_data.get("qualifications") or []
 
@@ -473,6 +508,7 @@ def extract_qualifications(cv_data):
         for item in qualifications:
 
             if isinstance(item, str):
+
                 extracted.append(item)
 
             elif isinstance(item, dict):
@@ -485,7 +521,11 @@ def extract_qualifications(cv_data):
                 )
 
                 if value:
-                    extracted.append(value)
+                    extracted.append(str(value).strip())
+
+    # --------------------------------------------------------
+    # 2. EDUCATION
+    # --------------------------------------------------------
 
     education = cv_data.get("education") or []
 
@@ -496,10 +536,30 @@ def extract_qualifications(cv_data):
             if not isinstance(item, dict):
                 continue
 
-            degree = item.get("degree")
+            degree = str(
+                item.get("degree") or ""
+            ).strip()
 
-            if degree:
+            field_of_study = str(
+                item.get("field_of_study") or ""
+            ).strip()
+
+            # Combine degree and field of study
+            if degree and field_of_study:
+
+                qualification = (
+                    f"{degree} {field_of_study}"
+                )
+
+                extracted.append(qualification)
+
+            elif degree:
+
                 extracted.append(degree)
+
+            elif field_of_study:
+
+                extracted.append(field_of_study)
 
     return unique_strings(extracted)
 
@@ -554,7 +614,9 @@ def extract_languages(cv_data):
 
         seen.add(key)
 
-        normalized_level = normalize_proficiency(proficiency)
+        normalized_level = normalize_proficiency(
+            proficiency
+        )
 
         result.append({
             "language": language_name,
@@ -631,12 +693,15 @@ def normalize_experience_date(value, is_end_date=False):
         "currently",
         "ongoing",
     ):
+
         return None
 
     # YYYY-MM-DD
 
     try:
+
         parsed = date.fromisoformat(value)
+
         return parsed.isoformat()
 
     except ValueError:
@@ -655,7 +720,10 @@ def normalize_experience_date(value, is_end_date=False):
         month = int(match.group(2))
 
         if month < 1 or month > 12:
-            raise ValueError("Invalid month in experience date.")
+
+            raise ValueError(
+                "Invalid month in experience date."
+            )
 
         day = (
             calendar.monthrange(year, month)[1]
@@ -667,16 +735,28 @@ def normalize_experience_date(value, is_end_date=False):
 
     # YYYY
 
-    match = re.fullmatch(r"\d{4}", value)
+    match = re.fullmatch(
+        r"\d{4}",
+        value,
+    )
 
     if match:
 
         year = int(value)
 
         if is_end_date:
-            return date(year, 12, 31).isoformat()
 
-        return date(year, 1, 1).isoformat()
+            return date(
+                year,
+                12,
+                31
+            ).isoformat()
+
+        return date(
+            year,
+            1,
+            1
+        ).isoformat()
 
     raise ValueError(
         f"Unsupported experience date format: {value}"
@@ -732,7 +812,9 @@ def prepare_experiences(cv_data):
 
         try:
 
-            start_date = normalize_experience_date(raw_start)
+            start_date = normalize_experience_date(
+                raw_start
+            )
 
         except ValueError as error:
 
@@ -752,21 +834,33 @@ def prepare_experiences(cv_data):
             errors.append(str(error))
 
         if not start_date:
-            errors.append("Valid start date is required.")
+
+            errors.append(
+                "Valid start date is required."
+            )
 
         if start_date and end_date and end_date < start_date:
+
             errors.append(
                 "End date cannot be earlier than start date."
             )
 
         prepared.append({
+
             "index": index,
+
             "company_name": company,
+
             "designation": designation,
+
             "start_date": start_date,
+
             "end_date": end_date,
+
             "is_current": is_current,
+
             "is_valid": len(errors) == 0,
+
             "validation_errors": errors,
         })
 
@@ -778,6 +872,7 @@ def prepare_experiences(cv_data):
 # ============================================================
 
 def calculate_total_experience_years(experiences):
+
     """
     Calculate total experience in months.
 
@@ -794,11 +889,15 @@ def calculate_total_experience_years(experiences):
         if not item["is_valid"]:
             continue
 
-        start_date = date.fromisoformat(item["start_date"])
+        start_date = date.fromisoformat(
+            item["start_date"]
+        )
 
         if item["end_date"]:
 
-            end_date = date.fromisoformat(item["end_date"])
+            end_date = date.fromisoformat(
+                item["end_date"]
+            )
 
         elif item["is_current"]:
 
@@ -807,14 +906,22 @@ def calculate_total_experience_years(experiences):
         else:
             continue
 
-        start_month = start_date.year * 12 + start_date.month
+        start_month = (
+            start_date.year * 12
+            + start_date.month
+        )
 
-        end_month = end_date.year * 12 + end_date.month
+        end_month = (
+            end_date.year * 12
+            + end_date.month
+        )
 
         if end_month < start_month:
             continue
 
-        intervals.append((start_month, end_month))
+        intervals.append(
+            (start_month, end_month)
+        )
 
     if not intervals:
         return 0.0
@@ -829,21 +936,32 @@ def calculate_total_experience_years(experiences):
 
         if start <= current_end + 1:
 
-            current_end = max(current_end, end)
+            current_end = max(
+                current_end,
+                end
+            )
 
         else:
 
-            merged.append((current_start, current_end))
+            merged.append(
+                (current_start, current_end)
+            )
+
             current_start, current_end = start, end
 
-    merged.append((current_start, current_end))
+    merged.append(
+        (current_start, current_end)
+    )
 
     total_months = sum(
         end - start + 1
         for start, end in merged
     )
 
-    return round(total_months / 12, 2)
+    return round(
+        total_months / 12,
+        2
+    )
 
 
 # ============================================================
@@ -851,6 +969,7 @@ def calculate_total_experience_years(experiences):
 # ============================================================
 
 def process_candidate_cv(cv_data):
+
     """
     Process only the five required CV sections:
 
@@ -868,6 +987,7 @@ def process_candidate_cv(cv_data):
     """
 
     if not isinstance(cv_data, dict):
+
         raise ValueError(
             "CV parser data must be a JSON object."
         )
@@ -898,7 +1018,9 @@ def process_candidate_cv(cv_data):
     # 2. SKILLS
     # --------------------------------------------------------
 
-    extracted_skills = extract_skills(cv_data)
+    extracted_skills = extract_skills(
+        cv_data
+    )
 
     skills_result = match_master_records(
         extracted_values=extracted_skills,
@@ -928,7 +1050,9 @@ def process_candidate_cv(cv_data):
     # 4. LANGUAGES
     # --------------------------------------------------------
 
-    extracted_languages = extract_languages(cv_data)
+    extracted_languages = extract_languages(
+        cv_data
+    )
 
     languages_result = match_languages(
         extracted_languages,
@@ -939,7 +1063,9 @@ def process_candidate_cv(cv_data):
     # 5. EXPERIENCE
     # --------------------------------------------------------
 
-    prepared_experiences = prepare_experiences(cv_data)
+    prepared_experiences = prepare_experiences(
+        cv_data
+    )
 
     total_experience_years = calculate_total_experience_years(
         prepared_experiences
@@ -963,41 +1089,87 @@ def process_candidate_cv(cv_data):
     processing_summary = {
 
         "skills": {
+
             "extracted": len(extracted_skills),
-            "matched": len(skills_result["matched"]),
-            "unmatched": len(skills_result["unmatched"]),
-            "suggestions": len(skills_result["suggestions"]),
-            "review_required": len(skills_result["suggestions"]),
+
+            "matched": len(
+                skills_result["matched"]
+            ),
+
+            "unmatched": len(
+                skills_result["unmatched"]
+            ),
+
+            "suggestions": len(
+                skills_result["suggestions"]
+            ),
+
+            "review_required": len(
+                skills_result["suggestions"]
+            ),
         },
 
         "qualifications": {
-            "extracted": len(extracted_qualifications),
-            "matched": len(qualifications_result["matched"]),
-            "unmatched": len(qualifications_result["unmatched"]),
-            "suggestions": len(qualifications_result["suggestions"]),
+
+            "extracted": len(
+                extracted_qualifications
+            ),
+
+            "matched": len(
+                qualifications_result["matched"]
+            ),
+
+            "unmatched": len(
+                qualifications_result["unmatched"]
+            ),
+
+            "suggestions": len(
+                qualifications_result["suggestions"]
+            ),
+
             "review_required": len(
                 qualifications_result["suggestions"]
             ),
         },
 
         "languages": {
-            "extracted": len(extracted_languages),
-            "matched": len(languages_result["matched"]),
-            "unmatched": len(languages_result["unmatched"]),
-            "suggestions": len(languages_result["suggestions"]),
-            "review_required": len(languages_result["suggestions"]),
+
+            "extracted": len(
+                extracted_languages
+            ),
+
+            "matched": len(
+                languages_result["matched"]
+            ),
+
+            "unmatched": len(
+                languages_result["unmatched"]
+            ),
+
+            "suggestions": len(
+                languages_result["suggestions"]
+            ),
+
+            "review_required": len(
+                languages_result["suggestions"]
+            ),
         },
 
         "experience": {
-            "extracted": len(prepared_experiences),
+
+            "extracted": len(
+                prepared_experiences
+            ),
 
             "valid": sum(
-                1 for item in prepared_experiences
+                1
+                for item in prepared_experiences
                 if item["is_valid"]
             ),
 
             "invalid": sum(
-                1 for item in prepared_experiences
+                1
+                for item in prepared_experiences
                 if not item["is_valid"]
             ),
         },
@@ -1014,6 +1186,7 @@ def process_candidate_cv(cv_data):
     # --------------------------------------------------------
 
     return {
+
         "summary": summary,
 
         "skills": skills_result,
