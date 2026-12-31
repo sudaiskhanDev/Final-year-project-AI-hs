@@ -1,952 +1,952 @@
-# AI-Based Recruitment System - Backend
+# JobNest - AI-Powered Recruitment and Job Matching Platform
 
-This is the backend (server side) of our Final Year Project: an AI-powered recruitment platform.
-It is built with **Django** (plain function-based views, no Django REST Framework) and exposes a **JSON REST API** that any frontend can use.
+JobNest is an AI-powered recruitment and job management platform developed as a Final Year Project. It aims to simplify and improve the recruitment process by connecting candidates, Human Resource (HR) professionals, and administrators through a centralized web application.
 
-If you are a teammate who just received this repo link: follow the steps below from top to bottom and the backend will run on your computer. You do **not** need to read the code to use it.
+The platform provides job management, candidate profiles, resume management, CV parsing, structured data extraction, AI-assisted job matching, and candidate-job recommendations.
+
+JobNest is designed to make recruitment more organized, efficient, and data-driven by combining traditional recruitment workflows with AI and Natural Language Processing (NLP) techniques.
 
 ---
 
 ## Table of Contents
 
-1. [What does this backend do?](#1-what-does-this-backend-do)
-2. [What you need before starting](#2-what-you-need-before-starting)
-3. [Folder structure](#3-folder-structure)
-4. [Quick start (short version)](#4-quick-start-short-version)
-5. [Full setup, step by step](#5-full-setup-step-by-step)
-6. [Database tables](#6-database-tables)
-7. [API guide](#7-api-guide)
-8. [Recommended order to test the API](#8-recommended-order-to-test-the-api)
-9. [AI models](#9-ai-models)
-10. [Notes for the frontend developer](#10-notes-for-the-frontend-developer)
-11. [Common problems and fixes](#11-common-problems-and-fixes)
-12. [Security notes](#12-security-notes)
-13. [Team](#13-team)
+1. [Project Overview](#project-overview)
+2. [Project Objectives](#project-objectives)
+3. [User Roles](#user-roles)
+4. [Key Features](#key-features)
+5. [AI and Machine Learning Components](#ai-and-machine-learning-components)
+6. [Matching Systems](#matching-systems)
+7. [Technology Stack](#technology-stack)
+8. [System Architecture](#system-architecture)
+9. [Database and Main Modules](#database-and-main-modules)
+10. [API Endpoints](#api-endpoints)
+11. [Authentication and Authorization](#authentication-and-authorization)
+12. [Project Structure](#project-structure)
+13. [Installation and Setup](#installation-and-setup)
+14. [Running the Application](#running-the-application)
+15. [AI Model Configuration](#ai-model-configuration)
+16. [Current Development Status](#current-development-status)
+17. [Future Enhancements](#future-enhancements)
+18. [Project Purpose](#project-purpose)
 
 ---
 
-## 1. What does this backend do?
+## Project Overview
 
-There are three types of users:
+The traditional recruitment process often requires HR professionals to manually review resumes, compare candidate qualifications with job requirements, and identify suitable applicants.
 
-| Role | What they can do |
-|------|------------------|
-| **Candidate** | Register, upload CV, add skills/experience/qualifications/languages, apply for jobs, attend AI interviews |
-| **HR** | Post jobs, see applications, manage interviews and scores |
-| **Admin** | Manage users, HR profiles and final hiring decisions |
+This process can become time-consuming and difficult when a large number of candidates apply for a job.
 
-Main features:
+JobNest addresses these challenges by introducing an AI-assisted recruitment system.
 
-- Register, login, logout (session-based login)
-- Candidate and HR profiles (created automatically when a user registers)
-- Master lists: skills, qualifications, languages
-- Resume upload (PDF / DOCX)
-- Job posting with required skills and qualifications
-- Job applications
-- Resume vs job matching scores
-- AI interviews with questions, answers and scores
-- Video analysis scores (eye contact, dress, confidence)
-- Final hiring results (score, ranking, selected / shortlisted / rejected)
-- **2 AI models:**
-  - **CV Parser** - reads a PDF/DOCX CV and returns structured data (name, email, skills, education, experience...)
-  - **Question Generator** - creates interview questions from a job title, description and skills
+The platform allows:
 
-Numbers at a glance: **20 database tables**, **6 Django apps**, **100+ API endpoints**.
+- Candidates to create and manage their professional profiles.
+- Candidates to upload and manage their resumes.
+- HR professionals to create and manage job vacancies.
+- Administrators to manage system data and recruitment categories.
+- The system to extract structured information from uploaded resumes.
+- Extracted resume information to be compared with predefined master records.
+- Candidate applications to be evaluated against job requirements.
+- Candidates to receive job recommendations based on their profiles.
+
+The primary goal is to support recruitment decisions through structured data processing and AI-assisted matching.
 
 ---
 
-## 2. What you need before starting
+## Project Objectives
 
-Install these first:
+The main objectives of JobNest are:
 
-| Tool | Version | Notes |
-|------|---------|-------|
-| Python | 3.13 (3.12 should also work) | Tick "Add Python to PATH" on Windows |
-| Git | any recent | To clone the repo |
-| pip | comes with Python | Or use `uv` if you prefer |
-| VS Code (optional) | any | Recommended |
-| Thunder Client or Postman (optional) | any | To test the API |
-
-Also make sure you have:
-
-- About **5 GB free disk space** (PyTorch and the AI models are big)
-- A decent internet connection for the first install
-
-MySQL is **not required**. The project uses **SQLite** by default, which needs no setup.
+1. Develop a centralized recruitment platform for candidates and HR professionals.
+2. Provide secure authentication and role-based access.
+3. Simplify job creation, publication, and application management.
+4. Extract useful information from uploaded CVs.
+5. Convert unstructured resume information into structured candidate data.
+6. Match extracted information with predefined database records.
+7. Evaluate candidate suitability against job descriptions.
+8. Generate candidate-job recommendations using structured and semantic matching.
+9. Reduce manual effort during the initial screening process.
+10. Provide a foundation for AI-powered recruitment and interview assessment features.
 
 ---
 
-## 3. Folder structure
+## User Roles
 
+JobNest supports three main user roles.
+
+### 1. Candidate
+
+Candidates can:
+
+- Register and log in to the platform.
+- Create and manage their professional profiles.
+- Upload and manage resumes.
+- View available job opportunities.
+- Search and filter jobs.
+- Apply for available positions.
+- Manage their applications.
+- Manage profile skills, qualifications, languages, and experience.
+- Process their CVs and review extracted information.
+- Receive job recommendations through the recommendation engine.
+
+### 2. HR
+
+HR professionals can:
+
+- Access the HR dashboard.
+- Create and manage job vacancies.
+- Define job requirements.
+- Specify required experience.
+- Set minimum matching scores.
+- Define job application deadlines.
+- Review candidate applications.
+- Evaluate candidate applications against job requirements.
+- Review matching results to support recruitment decisions.
+
+### 3. Administrator
+
+The administrator is responsible for managing the platform and its centralized data.
+
+Administrative responsibilities include:
+
+- Managing system users.
+- Managing skills.
+- Managing qualifications.
+- Managing languages.
+- Managing job categories.
+- Managing job subcategories.
+- Maintaining standardized master records used by the matching system.
+
+---
+
+## Key Features
+
+### 1. Authentication and User Management
+
+JobNest uses a custom Django User model with email-based authentication.
+
+Main capabilities:
+
+- User registration.
+- User login.
+- User logout.
+- User profile retrieval.
+- Role-based user identification.
+- JWT-based authentication.
+- Separate candidate and HR profiles.
+
+The system uses JSON Web Tokens (JWT) through Django REST Framework SimpleJWT.
+
+### 2. Candidate Profile Management
+
+Candidates can maintain their professional information through the candidate dashboard.
+
+Profile information includes:
+
+- Full name.
+- Email address.
+- Phone number.
+- Date of birth.
+- Gender.
+- Address.
+- Profile picture.
+- Professional headline.
+- Professional summary.
+
+The profile picture is treated as a permanent identity reference after its initial upload. Candidate-side replacement is restricted to support the planned identity-verification functionality.
+
+### 3. Resume Management
+
+Candidates can upload and manage their resumes.
+
+Supported document formats:
+
+- PDF
+- DOCX
+
+The resume upload functionality includes file validation and a maximum file size limit of 5 MB.
+
+Candidates can use their stored resume while applying for jobs.
+
+### 4. Job Management
+
+HR professionals can create and manage job vacancies.
+
+Job information includes:
+
+- Job title.
+- Job description.
+- Required experience.
+- Minimum matching score.
+- Application deadline.
+- Job category.
+- Job subcategory.
+- HR account associated with the job.
+
+Job categories and subcategories help organize vacancies and improve job discovery.
+
+### 5. Job Search and Filtering
+
+The platform provides a public job listing interface.
+
+Candidates can:
+
+- Browse available jobs.
+- View job details.
+- Filter jobs by category.
+- Filter jobs by subcategory.
+- Review job requirements.
+- Access the application process.
+
+### 6. Job Application Management
+
+Candidates can apply for jobs using an existing resume or by uploading a new resume during the application process.
+
+The workflow includes:
+
+1. Validate the candidate.
+2. Validate the selected job.
+3. Check whether the candidate has already applied.
+4. Validate the selected resume or uploaded document.
+5. Create the application record.
+6. Store the application status and application date.
+
+Application statuses include:
+
+- Applied
+- Shortlisted
+- Rejected
+- Hired
+
+### 7. CV Parsing and Processing
+
+JobNest includes a CV parsing and processing module that extracts useful information from uploaded resumes.
+
+The purpose of this module is to transform unstructured resume content into structured information that can be stored and used by other system components.
+
+The processing workflow includes:
+
+1. Extract text from the uploaded PDF or DOCX resume.
+2. Identify relevant personal and professional information.
+3. Extract skills.
+4. Extract qualifications.
+5. Extract languages.
+6. Extract experience information.
+7. Prepare structured professional information.
+8. Compare extracted data against JobNest master records.
+9. Present matching and unmatched information for review.
+10. Allow the candidate to review and confirm the extracted information.
+11. Save confirmed information to the candidate's profile.
+
+### 8. Master Data Matching
+
+The extracted CV information is compared with predefined master records in the database.
+
+The main matching categories are:
+
+- Skills
+- Qualifications
+- Languages
+
+The system distinguishes between matched and unmatched records.
+
+For example:
+
+If a resume contains a skill that matches an existing JobNest skill record, the corresponding master record can be selected.
+
+If an extracted value does not match an available master record, it is presented as unmatched for review.
+
+This approach helps maintain standardized information across candidate profiles and reduces duplicate or inconsistent records.
+
+### 9. Candidate Experience Management
+
+The system extracts and manages professional experience information from candidate resumes.
+
+Experience information can include:
+
+- Company name.
+- Job designation.
+- Start date.
+- End date.
+
+This information is structured so it can be used by the candidate profile and recruitment evaluation modules.
+
+---
+
+## AI and Machine Learning Components
+
+JobNest incorporates AI and NLP-based functionality to improve resume processing and candidate-job matching.
+
+The AI-related modules are organized separately from the main recruitment workflows.
+
+### 1. CV Parsing
+
+The CV parser processes uploaded resumes and extracts relevant information.
+
+Its processing pipeline includes document text extraction, information identification, normalization, and structured output generation.
+
+The extracted information is prepared for comparison with JobNest's database records.
+
+### 2. NLP-Based Information Processing
+
+Natural Language Processing techniques are used as part of the resume processing and text-matching functionality.
+
+The overall objective is to identify useful information from unstructured resume content and prepare it for structured processing.
+
+### 3. Semantic Text Matching
+
+JobNest uses the Sentence Transformers approach for semantic similarity calculations in its recommendation engine.
+
+The configured local model is:
+
+**all-MiniLM-L6-v2**
+
+This model generates text embeddings that can be compared using cosine similarity.
+
+Semantic matching allows the recommendation engine to compare the meaning of candidate information with job descriptions rather than relying only on exact keyword matches.
+
+### 4. Local AI Model Execution
+
+The job matching Sentence Transformer model is stored locally in the backend.
+
+This approach is intended to avoid downloading the model from Hugging Face every time the application starts.
+
+Configured model directory:
+
+`backend/ai_models/job_matching_model`
+
+The application loads the model from its local directory.
+
+---
+
+## Matching Systems
+
+JobNest contains two related but separate matching systems.
+
+### 1. CV-to-Job Application Evaluation
+
+This matching system evaluates a specific candidate application against the requirements of the associated job.
+
+The evaluation workflow is initiated using an application ID.
+
+The system retrieves the application and delegates the evaluation to the matching service.
+
+The evaluation considers three major components:
+
+| Component | Weight |
+|---|---:|
+| Skills Matching | 50% |
+| Experience Matching | 30% |
+| Qualification Matching | 20% |
+| **Total** | **100%** |
+
+The component scores are combined into a weighted total score.
+
+The resulting score is compared with the minimum score defined for the job.
+
+The evaluation can produce a verdict such as:
+
+- Accepted
+- Rejected
+
+The evaluation result includes information such as:
+
+- Candidate information.
+- Job information.
+- Matching ID.
+- Skills score.
+- Experience score.
+- Qualification score.
+- Total matching score.
+- Matched skills.
+- Missing skills.
+- Matched qualifications.
+- Missing qualifications.
+- Candidate experience.
+- Required experience.
+- Evaluation verdict.
+
+The evaluation workflow also saves matching information through the recruitment matching service.
+
+**Note:** The workflow and testing interface have been implemented and tested locally. The matching service contains the actual evaluation logic.
+
+### 2. Candidate-to-Job Recommendation Engine
+
+The recommendation engine identifies jobs that may be suitable for a candidate.
+
+Unlike application evaluation, this system analyzes a candidate's profile against available job opportunities.
+
+It combines structured matching and semantic similarity.
+
+#### Structured Matching
+
+Structured matching compares database IDs rather than depending only on text names.
+
+The main structured components are:
+
+- Candidate skills against required job skills.
+- Candidate qualifications against required job qualifications.
+
+This approach helps maintain consistency when comparing candidate and job records.
+
+#### Semantic Matching
+
+Semantic matching compares the candidate's professional information with job-related text.
+
+The current recommendation design includes:
+
+- Candidate professional headline against job title and description.
+- Candidate professional summary against job description.
+
+Sentence Transformer embeddings and cosine similarity are used for semantic comparison.
+
+#### Recommendation Score Weights
+
+The current recommendation scoring design uses the following weights:
+
+| Component | Weight |
+|---|---:|
+| Skills Matching | 40% |
+| Qualifications Matching | 20% |
+| Headline Semantic Matching | 15% |
+| Summary Semantic Matching | 25% |
+| **Total** | **100%** |
+
+The final recommendation score is calculated by the backend.
+
+The recommendation dashboard displays the calculated score and its component results.
+
+The recommendation testing endpoint is available at:
+
+`GET /api/recommendations/test-data/`
+
+The recommendation engine is being refined further, including threshold-based filtering and sorting of recommended jobs.
+
+---
+
+## Technology Stack
+
+### Backend
+
+| Technology | Purpose |
+|---|---|
+| Python | Backend programming language |
+| Django 6.1.2 | Backend framework |
+| Django REST Framework | REST API development |
+| SimpleJWT | JWT authentication |
+| SQLite | Development database |
+
+### Frontend
+
+| Technology | Purpose |
+|---|---|
+| Next.js 16.5.0 | Frontend framework |
+| React | User interface development |
+| Tailwind CSS | UI styling |
+| JavaScript | Frontend functionality |
+
+### AI and NLP
+
+| Technology | Purpose |
+|---|---|
+| Sentence Transformers | Semantic text embeddings |
+| all-MiniLM-L6-v2 | Semantic similarity model |
+| Cosine Similarity | Text similarity calculation |
+| NLP processing | Resume information extraction and text processing |
+
+### Development Tools
+
+- Visual Studio Code
+- Git
+- GitHub
+- Python Virtual Environment
+- Browser Developer Tools
+- Django Development Server
+- Next.js Development Server
+
+---
+
+## System Architecture
+
+JobNest follows a frontend-backend architecture.
+
+The frontend communicates with the Django backend through REST APIs.
+
+The backend is responsible for authentication, business logic, database operations, resume processing, matching calculations, and application workflows.
+
+The frontend displays the information and provides interfaces for candidates, HR professionals, and administrators.
+
+### High-Level Architecture
+
+```text
+                JOBNEST PLATFORM
+                       |
+          +------------+------------+
+          |                         |
+      FRONTEND                  BACKEND
+      Next.js                    Django
+          |                         |
+          |                    REST APIs
+          |                         |
+          +------------ API --------+
+                                    |
+                    +---------------+---------------+
+                    |               |               |
+                 Accounts        Jobs           Dashboards
+                    |               |               |
+                    +---------------+---------------+
+                                    |
+                              AI SERVICES
+                                    |
+                    +---------------+---------------+
+                    |               |               |
+                 CV Parser     Matching       Recommendations
+                                Service           Engine
+                    |               |               |
+                    +---------------+---------------+
+                                    |
+                               DATABASE
+                                 SQLite
 ```
-Final year project/
-├── backend/                         <- EVERYTHING you need is in this folder
-│   ├── manage.py                    # Django command runner (runserver, migrate...)
-│   ├── requirements.txt             # All Python packages
-│   ├── db.sqlite3                   # Local database file (created after migrate)
-│   │
-│   ├── config/                      # Project settings
-│   │   ├── settings.py              # Main settings (apps, database, CORS, media)
-│   │   ├── urls.py                  # Root URL file - connects all apps
-│   │   ├── asgi.py
-│   │   └── wsgi.py
-│   │
-│   ├── apps/                        # All Django apps (one per feature area)
-│   │   │
-│   │   ├── accounts/                # Users, login, HR + candidate profiles
-│   │   │   ├── models.py            # User, HRProfile, CandidateProfile
-│   │   │   ├── signals.py           # Auto-creates a profile after registration
-│   │   │   ├── urls.py
-│   │   │   └── views/
-│   │   │       ├── auth_views.py             # register, login, logout, me
-│   │   │       ├── user_views.py             # user CRUD
-│   │   │       ├── hr_profile_views.py       # HR profile CRUD
-│   │   │       └── candidate_profile_views.py
-│   │   │
-│   │   ├── masterdata/              # Lookup tables
-│   │   │   ├── models.py            # Skill, Qualification, Language
-│   │   │   ├── views.py
-│   │   │   └── urls.py
-│   │   │
-│   │   ├── candidates/              # Everything that belongs to a candidate
-│   │   │   ├── models.py            # Resume, CandExperience, CandidateSkill,
-│   │   │   │                        # CandidateQualification, CandLanguage
-│   │   │   ├── urls.py
-│   │   │   └── views/
-│   │   │       ├── resume_views.py
-│   │   │       ├── cand_experience_views.py
-│   │   │       ├── cand_skill_views.py
-│   │   │       ├── cand_qualification_views.py
-│   │   │       └── cand_language_views.py
-│   │   │
-│   │   ├── recruitment/             # Jobs and applications
-│   │   │   ├── models.py            # Job, JobSkill, JobQualification, Application
-│   │   │   ├── urls.py
-│   │   │   └── views/
-│   │   │       ├── jobs_views.py
-│   │   │       ├── job_skill_views.py
-│   │   │       ├── job_qualification_views.py
-│   │   │       └── application_views.py
-│   │   │
-│   │   ├── hiring/                  # Matching, interviews, results
-│   │   │   ├── models.py            # ResumeMatching, AIInterview, Question,
-│   │   │   │                        # VideoAnalysis, HiringResult
-│   │   │   ├── urls.py
-│   │   │   └── views/
-│   │   │       ├── resume_matching_views.py
-│   │   │       ├── ai_interview_views.py
-│   │   │       ├── question_views.py
-│   │   │       ├── video_analysis_views.py
-│   │   │       └── hiring_result_views.py
-│   │   │
-│   │   └── ai_services/             # Connects the AI models to the API
-│   │       ├── views.py
-│   │       ├── urls.py
-│   │       └── services/
-│   │           ├── cv_parser.py             # Uses the NER model
-│   │           └── question_generator.py    # Uses the question model
-│   │
-│   ├── ai_models/                   # The trained AI models (large files)
-│   │   ├── ner/                     # CV parsing model
-│   │   │   ├── model.safetensors
-│   │   │   ├── config.json, tokenizer.json, vocab.txt ...
-│   │   │   ├── onnx/                # Faster ONNX version of the model
-│   │   │   ├── training/            # Scripts used to train and export the model
-│   │   │   ├── tests/
-│   │   │   └── docs/
-│   │   └── qs_model/                # Question generation model
-│   │       ├── model.safetensors
-│   │       ├── config.json
-│   │       ├── generation_config.json
-│   │       ├── tokenizer.json
-│   │       └── tokenizer_config.json
-│   │
-│   ├── utils/                       # Small helpers used everywhere
-│   │   ├── response.py              # success_response(), error_response()
-│   │   ├── validators.py            # parse_json(), require_fields()
-│   │   └── decorators.py            # login_required_json, admin_required_json
-│   │
-│   └── media/                       # Uploaded files (created automatically)
-│       └── resumes/                 # Uploaded CVs go here
-│
-├── frontend/                        # Next.js frontend (NOT needed for backend setup)
-├── index.html                       # Simple helper page
-└── README.md                        # This file
-```
-
-Each Django app also has `migrations/` (database history), `admin.py`, `apps.py`, and `__init__.py`. You do not need to touch them. Ignore the `__pycache__` folders; Python creates them automatically.
-
-**Tip:** all commands in this guide are run from inside the `backend` folder unless stated otherwise.
 
 ---
 
-## 4. Quick start (short version)
+## Database and Main Modules
 
-For people who just want it running. Windows PowerShell commands shown; see Section 5 for Mac/Linux and details.
+The backend is divided into separate Django applications to keep responsibilities organized.
 
-```powershell
-git clone <your-repo-url>
-cd "<repo-folder>/backend"
+### Accounts Module
 
-python -m venv .venv
-.venv\Scripts\Activate.ps1
+Responsible for:
 
-pip install -r requirements.txt
-python -m spacy download en_core_web_sm
+- Custom User model.
+- User authentication.
+- Candidate profile.
+- HR profile.
+- User registration and login.
 
-# Make sure backend/ai_models/ner and backend/ai_models/qs_model exist (see Step 6)
+### Jobs Module
 
-python manage.py makemigrations
-python manage.py migrate
-python manage.py runserver
-```
+Responsible for:
 
-Open http://127.0.0.1:8000/ - the server is running. If anything fails, check Section 11.
+- Job records.
+- Job descriptions.
+- Job requirements.
+- Job categories.
+- Job subcategories.
+- Public job listing functionality.
+
+### Master Data Module
+
+Responsible for centralized records, including:
+
+- Skills.
+- Qualifications.
+- Languages.
+- Job categories.
+- Job subcategories.
+
+### Dashboards Module
+
+Responsible for dashboard-related functionality and candidate profile operations.
+
+### AI Services Module
+
+Responsible for AI-related services such as:
+
+- CV parsing.
+- Question generation.
+- Answer scoring.
+
+### Recommendations Module
+
+Responsible for candidate-to-job recommendation functionality.
+
+Main components include:
+
+- Candidate data preparation.
+- Job data preparation.
+- Structured matching.
+- Semantic matching.
+- Final recommendation score calculation.
+
+### Workflows Module
+
+Responsible for coordinating recruitment workflows.
+
+Main workflow components include:
+
+- Job application workflow.
+- Application evaluation workflow.
+
+### Hiring Module
+
+Contains recruitment-related matching services used during application evaluation.
 
 ---
 
-## 5. Full setup, step by step
+## API Endpoints
 
-### Step 1: Clone the repository
+The following endpoints are part of the currently implemented API functionality.
+
+### Authentication
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/auth/register/` | Register a user |
+| POST | `/api/auth/login/` | Authenticate a user |
+| POST | `/api/auth/logout/` | Log out a user |
+| GET | `/api/auth/me/` | Retrieve authenticated user information |
+
+### Jobs
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/jobs/` | Retrieve available jobs |
+
+### Candidate Profile
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/dashboards/candidate/my-profile/` | Retrieve candidate profile |
+| PATCH | `/api/dashboards/candidate/my-profile/update/` | Update candidate profile |
+
+### Candidate Recommendations
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/recommendations/test-data/` | Test candidate-job matching results |
+
+### Job Application Workflow
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/workflows/apply-job/` | Submit a job application |
+| POST | `/api/workflows/evaluate-application/<application_id>/` | Evaluate a candidate application |
+
+### Application Listing
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/applications/` | Retrieve applications for the evaluation testing interface |
+
+**Note:** These endpoints represent the routes identified in the current implementation. Additional endpoints may exist in other application modules.
+
+---
+
+## Authentication and Authorization
+
+JobNest uses JWT-based authentication.
+
+The backend uses Django REST Framework SimpleJWT.
+
+The authentication process generally follows these steps:
+
+1. A user registers or logs in.
+2. The backend validates the user's credentials.
+3. JWT tokens are returned by the authentication API.
+4. The frontend stores the access token in local storage.
+5. Authenticated API requests include the token in the Authorization header.
+6. The backend validates the token before processing protected requests.
+
+Example request header:
+
+```http
+Authorization: Bearer <access_token>
+```
+
+The custom User model supports the following roles:
+
+- Admin
+- HR
+- Candidate
+
+Role-based checks are used to restrict access to role-specific functionality.
+
+---
+
+## Project Structure
+
+The project follows a separate frontend and backend structure.
+
+A simplified overview is shown below:
+
+```text
+JobNest/
+|
+|-- backend/
+|   |
+|   |-- backend/
+|   |   |-- settings.py
+|   |   |-- urls.py
+|   |   |
+|   |   |-- ai_models/
+|   |       |-- job_matching_model/
+|   |
+|   |-- apps/
+|   |   |
+|   |   |-- accounts/
+|   |   |-- dashboards/
+|   |   |-- jobs/
+|   |   |-- masterdata/
+|   |   |-- ai_services/
+|   |   |-- recommendations/
+|   |   |-- workflows/
+|   |   |-- hiring/
+|   |
+|   |-- manage.py
+|   |-- requirements.txt
+|   |
+|
+|-- frontend/
+|   |
+|   |-- app/
+|   |-- components/
+|   |-- public/
+|   |-- package.json
+|   |
+|   |-- .env.local
+|
+|-- README.md
+```
+
+This is a simplified logical overview. Individual applications may contain additional models, serializers, services, views, URLs, migrations, and frontend components.
+
+---
+
+## Installation and Setup
+
+Follow the steps below to run JobNest locally.
+
+### Prerequisites
+
+Make sure the following software is installed:
+
+- Python 3.13 or compatible version.
+- Node.js and npm.
+- Git.
+- A code editor such as Visual Studio Code.
+
+### 1. Clone the Repository
 
 ```bash
-git clone <your-repo-url>
-cd "<repo-folder>/backend"
+git clone <YOUR_GITHUB_REPOSITORY_URL>
 ```
 
-Replace `<your-repo-url>` with the GitHub link and `<repo-folder>` with the folder name Git created (for example `Final year project`). If the folder name has spaces, keep the quotes.
+Navigate to the project directory:
 
-### Step 2: Create a virtual environment
+```bash
+cd JobNest
+```
 
-A virtual environment keeps this project's packages separate from the rest of your computer.
+### 2. Backend Setup
+
+Navigate to the directory containing the Django `manage.py` file.
+
+Create a Python virtual environment:
 
 ```bash
 python -m venv .venv
 ```
 
-Now activate it:
+Activate the environment on Windows:
 
-**Windows PowerShell**
-```powershell
-.venv\Scripts\Activate.ps1
+```bash
+.venv\Scripts\activate
 ```
 
-**Windows CMD**
-```cmd
-.venv\Scripts\activate.bat
-```
+Activate the environment on Linux or macOS:
 
-**Mac / Linux**
 ```bash
 source .venv/bin/activate
 ```
 
-You will see `(.venv)` at the start of your terminal line. That means it worked.
-
-> If PowerShell says "running scripts is disabled", run this once, then try again:
-> `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned`
-
-> Using `uv` instead? Run `uv venv`, activate the same way, and use `uv pip install ...` in place of `pip install ...`.
-
-### Step 3: Install the Python packages
+Install the backend dependencies:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-This installs Django, PyTorch, Transformers, spaCy, pdfplumber, PyMuPDF, python-docx and more.
-**This can take 5 to 15 minutes** because PyTorch is about 2 GB. Please be patient.
-
-If the PyTorch install is too slow or fails, install the CPU version first, then run the command above again:
+Apply database migrations:
 
 ```bash
-pip install torch --index-url https://download.pytorch.org/whl/cpu
-```
-
-### Step 4: Download the spaCy English model
-
-```bash
-python -m spacy download en_core_web_sm
-```
-
-If that fails, use the direct link:
-
-```bash
-pip install https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
-```
-
-### Step 5: (Optional) Environment variables
-
-The default setup works without any `.env` file (SQLite database, debug mode on).
-If the project contains a `.env.example` file, copy it and edit the values:
-
-```bash
-cp .env.example .env
-```
-
-Example `.env` (only needed if you switch to MySQL or want custom settings):
-
-```env
-SECRET_KEY=change-this-to-a-long-random-string
-DEBUG=True
-ALLOWED_HOSTS=127.0.0.1,localhost
-
-DB_NAME=ai_recruitment
-DB_USER=root
-DB_PASSWORD=your_mysql_password
-DB_HOST=127.0.0.1
-DB_PORT=3306
-
-CORS_ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
-```
-
-Never upload your real `.env` to GitHub.
-
-### Step 6: Check the AI models
-
-The AI models are large files (about 2 GB or more). Look inside `backend/ai_models/`:
-
-```
-backend/ai_models/
-├── ner/          <- CV parsing model
-└── qs_model/     <- question generation model
-```
-
-- **If both folders are there and contain files** (for example `model.safetensors`), you are done. Go to Step 7.
-- **If they are missing or empty**, GitHub could not store the big files. Download `ai_models.zip` from here:
-
-  **[PASTE GOOGLE DRIVE LINK HERE]**
-
-  Unzip it so the folders end up exactly at `backend/ai_models/ner` and `backend/ai_models/qs_model`.
-
-Check from the terminal:
-
-```bash
-dir ai_models        # Windows
-ls ai_models         # Mac / Linux
-```
-
-You should see `ner` and `qs_model`.
-
-### Step 7: Create the database tables
-
-```bash
-python manage.py makemigrations
 python manage.py migrate
 ```
 
-This creates the `db.sqlite3` file (if it is not there) and builds all 20 tables.
-
-### Step 8: Create an admin user
-
-Open the Django shell:
+Create an administrator account:
 
 ```bash
-python manage.py shell
+python manage.py createsuperuser
 ```
 
-Paste this:
-
-```python
-from apps.accounts.models import User
-from django.contrib.auth.hashers import make_password
-
-User.objects.create(
-    full_name="System Admin",
-    email="admin@example.com",
-    phone_no="03000000000",
-    role="admin",
-    is_staff=True,
-    is_superuser=True,
-    password=make_password("admin12345"),
-)
-print("Admin created")
-exit()
-```
-
-Admin login: `admin@example.com` / `admin12345`
-(Change this password for anything other than local testing.)
-
-Candidates and HR users do not need this step. They register through the API.
-
-### Step 9: Start the server
+Run the Django development server:
 
 ```bash
 python manage.py runserver
 ```
 
-Server address: **http://127.0.0.1:8000/**
+The backend will normally be available at:
 
-Keep this terminal open while you work. Press `Ctrl + C` to stop the server.
+```text
+http://127.0.0.1:8000/
+```
 
-### Step 10: Check that it works
+### 3. Frontend Setup
 
-Open a second terminal and run:
+Open another terminal and navigate to the frontend directory:
 
 ```bash
-curl http://127.0.0.1:8000/api/skills/
+cd frontend
 ```
 
-You should get JSON back. If you do, the backend is running.
+Install frontend dependencies:
 
----
-
-## 6. Database tables
-
-There are **20 tables** across 5 database apps (plus the AI services app, which has no tables).
-
-**accounts**
-
-| Table | What it stores |
-|-------|----------------|
-| user | Every user: full_name, email, phone_no, password, role (admin / hr / candidate) |
-| hr_profile | HR details: department, designation (linked to a user) |
-| candidate_profile | Candidate details: date_of_birth, gender, address (linked to a user) |
-
-**masterdata**
-
-| Table | What it stores |
-|-------|----------------|
-| skills | Master list of skills (Python, React...) |
-| qualification | Master list of qualifications (BSCS, MBA...) |
-| languages | Master list of languages (English, Urdu...) |
-
-**candidates**
-
-| Table | What it stores |
-|-------|----------------|
-| resume | Uploaded CV files |
-| cand_experience | Work experience entries |
-| candidate_skill | Which candidate has which skill |
-| candidate_qualification | Which candidate has which qualification |
-| cand_languages | Which candidate speaks which language, and how well |
-
-**recruitment**
-
-| Table | What it stores |
-|-------|----------------|
-| jobs | Job postings created by HR |
-| job_skills | Skills required for a job |
-| job_qualification | Qualifications required for a job |
-| applications | A candidate applying to a job with a resume |
-
-**hiring**
-
-| Table | What it stores |
-|-------|----------------|
-| resume_matching | CV vs job scores |
-| ai_interviews | Interview sessions |
-| question | Interview questions, answers and scores |
-| video_analysis | Eye contact, dress, confidence scores |
-| hiring_results | Final score, ranking, decision |
-
-**How the tables connect (simple version)**
-
-```
-User ──(1 to 1)── HRProfile          (if role = hr)
-User ──(1 to 1)── CandidateProfile   (if role = candidate)
-
-HRProfile        ──(1 to many)── Job
-CandidateProfile ──(1 to many)── Resume, CandExperience, CandidateSkill,
-                                 CandidateQualification, CandLanguage, Application
-
-Job              ──(1 to many)── JobSkill, JobQualification, Application
-Application      ──(1 to 1)────  ResumeMatching
-Application      ──(1 to many)── AIInterview
-Application      ──(1 to 1)────  HiringResult
-AIInterview      ──(1 to many)── Question
-AIInterview      ──(1 to 1)────  VideoAnalysis
-```
-
-**Very important for beginners:**
-`candidate_id` means the **candidate profile ID**, and `hr_id` means the **HR profile ID**. They are **not** the same as `user_id`. Always get these IDs from the profile list endpoints.
-
-**Rules the database enforces (you get a 409 error if you break them):**
-
-- A candidate can apply to the same job only once
-- One resume matching per application
-- One video analysis per interview
-- One hiring result per application
-- The same skill / qualification / language cannot be added twice for one candidate
-
----
-
-## 7. API guide
-
-**Base URL:** `http://127.0.0.1:8000`
-
-### 7.1 Response format
-
-Every endpoint returns JSON in the same shape.
-
-Success:
-
-```json
-{
-  "success": true,
-  "message": "Description of what happened",
-  "data": { }
-}
-```
-
-Error:
-
-```json
-{
-  "success": false,
-  "message": "What went wrong",
-  "errors": null
-}
-```
-
-Common status codes:
-
-| Code | Meaning |
-|------|---------|
-| 200 / 201 | Success / created |
-| 400 | Bad request (missing fields, invalid JSON) |
-| 401 | Not logged in |
-| 403 | Logged in but not allowed (for example, admin only) |
-| 404 | Record not found |
-| 409 | Duplicate (breaks a unique rule) |
-
-### 7.2 How login works
-
-The backend uses **session login** (cookies), not tokens.
-
-1. Call `POST /api/auth/login/`
-2. The server sends back a `sessionid` cookie
-3. Send that cookie with every later request (Thunder Client / Postman do it automatically; in browser code use `credentials: 'include'`)
-
-Two helper decorators in `utils/decorators.py` protect endpoints:
-
-- `login_required_json` - returns 401 if not logged in
-- `admin_required_json` - returns 401 if not logged in, 403 if the user is not an admin
-
-Some endpoints may be left open while we test. Check the views before going live (see Section 12).
-
-### 7.3 Authentication (`/api/auth/`)
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/auth/register/` | Create an account (role: `candidate` or `hr`) |
-| POST | `/api/auth/login/` | Login (sets the session cookie) |
-| POST | `/api/auth/logout/` | Logout |
-| GET | `/api/auth/me/` | Get the currently logged-in user |
-
-Register:
-
-```json
-{
-  "full_name": "Ali Khan",
-  "email": "ali@example.com",
-  "password": "test12345",
-  "confirm_password": "test12345",
-  "phone_no": "03001234567",
-  "role": "candidate"
-}
-```
-
-Login:
-
-```json
-{
-  "email": "ali@example.com",
-  "password": "test12345"
-}
-```
-
-After registering, a candidate profile (or HR profile) is created automatically.
-
-### 7.4 Users (`/api/users/`)
-
-| Method | Endpoint |
-|--------|----------|
-| GET | `/api/users/` |
-| GET | `/api/users/<id>/` |
-| PUT | `/api/users/<id>/update/` |
-| DELETE | `/api/users/<id>/delete/` |
-
-### 7.5 The standard CRUD pattern
-
-Most modules use the same five endpoints. Replace `<name>` with the module path from the table below.
-
-| Action | Method | Endpoint |
-|--------|--------|----------|
-| List all | GET | `/api/<name>/` |
-| Create | POST | `/api/<name>/create/` |
-| Get one | GET | `/api/<name>/<id>/` |
-| Update | PUT | `/api/<name>/<id>/update/` |
-| Delete | DELETE | `/api/<name>/<id>/delete/` |
-
-| Module | `<name>` | Required body fields when creating |
-|--------|----------|------------------------------------|
-| HR profiles | `hr-profiles` | `user_id`, `department`, `designation` |
-| Candidate profiles | `candidate-profiles` | `user_id`, `date_of_birth`, `gender`, `address` |
-| Resumes | `resumes` | `candidate_id`, `file` (form-data) |
-| Experience | `experiences` | `candidate_id`, `company_name`, `designation`, `start_date`, `end_date` |
-| Candidate skills | `candidate-skills` | `candidate_id`, `skill_id` |
-| Candidate qualifications | `candidate-qualifications` | `candidate_id`, `qualification_id` |
-| Candidate languages | `candidate-languages` | `candidate_id`, `lang_id`, `proficiency_lvl` |
-| Jobs | `jobs` | `hr_id`, `job_title`, `job_description`, `required_exp`, `minimum_score`, `due_date` |
-| Job skills | `job-skills` | `job_id`, `skill_id` |
-| Job qualifications | `job-qualifications` | `job_id`, `qualification_id` |
-| Applications | `applications` | `candidate_id`, `job_id`, `resume_id` |
-| Resume matching | `resume-matchings` | `application_id`, `skills_score`, `experience_score`, `qualification_score`, `total_score`, `status` |
-| AI interviews | `ai-interviews` | `application_id`, `interview_mode`, `interview_round`, `video_path`, `overall_score`, `interview_status` |
-| Questions | `questions` | `interview_id`, `question_text`, `answer_text`, `answer_score`, `time_taken` |
-| Video analysis | `video-analyses` | `interview_id`, `eye_contact_score`, `dress_code`, `dress_score`, `confidence_score`, `overall_video_score` |
-| Hiring results | `hiring-results` | `application_id`, `final_score`, `ranking`, `selection_status`, `remarks`, `decision_date` |
-
-### 7.6 Master data (skills, qualifications, languages)
-
-These three use the **same URL** with different methods:
-
-| Method | Skills | Qualifications | Languages |
-|--------|--------|----------------|-----------|
-| GET (list) | `/api/skills/` | `/api/qualifications/` | `/api/languages/` |
-| POST (create) | `/api/skills/` | `/api/qualifications/` | `/api/languages/` |
-| GET (one) | `/api/skills/<id>/` | `/api/qualifications/<id>/` | `/api/languages/<id>/` |
-| PUT (update) | `/api/skills/<id>/` | `/api/qualifications/<id>/` | `/api/languages/<id>/` |
-| DELETE | `/api/skills/<id>/` | `/api/qualifications/<id>/` | `/api/languages/<id>/` |
-
-Bodies:
-
-```json
-{ "skill_name": "Python" }
-{ "qualification_name": "BSCS" }
-{ "language_name": "English" }
-```
-
-### 7.7 Request body examples
-
-**HR profile** - `POST /api/hr-profiles/create/`
-```json
-{ "user_id": 2, "department": "Human Resources", "designation": "HR Manager" }
-```
-
-**Candidate profile** - `POST /api/candidate-profiles/create/`
-```json
-{ "user_id": 1, "date_of_birth": "2000-05-15", "gender": "male", "address": "Karachi, Pakistan" }
-```
-
-**Resume upload** - `POST /api/resumes/create/` (use **form-data**, not JSON)
-```
-candidate_id: 1
-file: <choose a PDF or DOCX file>
-```
-
-**Experience** - `POST /api/experiences/create/`
-```json
-{
-  "candidate_id": 1,
-  "company_name": "Google",
-  "designation": "Software Engineer",
-  "start_date": "2022-01-15",
-  "end_date": "2024-06-30"
-}
-```
-
-**Candidate language** - `POST /api/candidate-languages/create/`
-```json
-{ "candidate_id": 1, "lang_id": 1, "proficiency_lvl": "intermediate" }
-```
-Allowed levels: `basic`, `intermediate`, `fluent`, `native`
-
-**Job** - `POST /api/jobs/create/`
-```json
-{
-  "hr_id": 1,
-  "job_title": "Python Developer",
-  "job_description": "We need a Django developer.",
-  "required_exp": 2.5,
-  "minimum_score": 65.0,
-  "due_date": "2026-12-31"
-}
-```
-
-**Job skill / job qualification**
-```json
-{ "job_id": 1, "skill_id": 1 }
-{ "job_id": 1, "qualification_id": 1 }
-```
-
-**Application** - `POST /api/applications/create/`
-```json
-{ "candidate_id": 1, "job_id": 1, "resume_id": 1 }
-```
-
-**Resume matching** - `POST /api/resume-matchings/create/`
-```json
-{
-  "application_id": 1,
-  "skills_score": 80.0,
-  "experience_score": 75.0,
-  "qualification_score": 85.0,
-  "total_score": 80.0,
-  "status": "completed"
-}
-```
-Allowed status: `pending`, `completed`, `failed`
-
-**AI interview** - `POST /api/ai-interviews/create/`
-```json
-{
-  "application_id": 1,
-  "interview_mode": "ai",
-  "interview_round": "1st Round",
-  "video_path": "/media/interviews/video.mp4",
-  "overall_score": 0,
-  "interview_status": "pending"
-}
-```
-Allowed modes: `ai`, `human`, `video`
-Allowed statuses: `pending`, `in_progress`, `completed`, `cancelled`
-When the status becomes `completed`, `completed_at` is filled in automatically.
-
-**Question** - `POST /api/questions/create/`
-```json
-{
-  "interview_id": 1,
-  "question_text": "What is Django?",
-  "answer_text": null,
-  "answer_score": 0,
-  "time_taken": 0
-}
-```
-
-Save the candidate's answer later with `PUT /api/questions/1/update/`:
-```json
-{
-  "answer_text": "Django is a Python web framework.",
-  "answer_score": 85.0,
-  "time_taken": 45
-}
-```
-
-**Video analysis** - `POST /api/video-analyses/create/`
-```json
-{
-  "interview_id": 1,
-  "eye_contact_score": 75.0,
-  "dress_code": "formal",
-  "dress_score": 80.0,
-  "confidence_score": 70.0,
-  "overall_video_score": 75.0
-}
-```
-
-**Hiring result** - `POST /api/hiring-results/create/`
-```json
-{
-  "application_id": 1,
-  "final_score": 85.0,
-  "ranking": 1,
-  "selection_status": "shortlisted",
-  "remarks": "Strong technical skills.",
-  "decision_date": "2026-12-31"
-}
-```
-Allowed decisions: `selected`, `shortlisted`, `rejected`, `on_hold`
-
-### 7.8 AI endpoints (`/api/ai/`)
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/ai/generate-question/` | Generate an interview question |
-| POST | `/api/ai/parse-cv/` | Parse a CV file you upload (form-data) |
-| POST | `/api/ai/parse-cv/<resume_id>/` | Parse a resume already saved in the database (login required, must be your own resume) |
-
-**The first AI call is slow (30 to 60 seconds)** because the models load into memory. After that it is fast.
-
-Generate a question:
-
-```json
-POST /api/ai/generate-question/
-{
-  "job_title": "Python Developer",
-  "job_description": "Django developer with 2+ years experience.",
-  "required_experience": "2 years",
-  "skills": "Python, Django, PostgreSQL",
-  "question_type": "Scenario"
-}
-```
-
-Response:
-
-```json
-{
-  "success": true,
-  "message": "Question generated",
-  "data": { "question": "..." }
-}
-```
-
-Parse a CV (form-data):
-
-```
-POST /api/ai/parse-cv/
-file: <PDF or DOCX>
-```
-
-The response contains structured data such as personal info, skills, education, experience, projects, certifications and languages.
-
----
-
-## 8. Recommended order to test the API
-
-Some records depend on others, so create them in this order. Use the `id` returned by each step in the next one.
-
-1. **Register** one candidate and one HR user (`/api/auth/register/`), then **login** (`/api/auth/login/`)
-2. Check `/api/auth/me/` to confirm you are logged in
-3. Add **skills**, **qualifications** and **languages** (master data)
-4. Call `GET /api/candidate-profiles/` and `GET /api/hr-profiles/` to get your `candidate_id` and `hr_id`
-5. Update the profiles with details (department, DOB, address...)
-6. **Upload a resume** (`/api/resumes/create/`, form-data)
-7. Add candidate **experience**, **skills**, **qualifications**, **languages**
-8. HR creates a **job**, then adds **job skills** and **job qualifications**
-9. Candidate creates an **application** (needs `candidate_id`, `job_id`, `resume_id`)
-10. Add a **resume matching** for the application
-11. Create an **AI interview**, then add **questions** (you can use `/api/ai/generate-question/`)
-12. Update questions with answers and scores, add a **video analysis**
-13. Finish with a **hiring result**
-
----
-
-## 9. AI models
-
-Models live in `backend/ai_models/` and are NOT trained again when you run the project. They are only loaded and used.
-
-| Model | Folder | Used by | What it does |
-|-------|--------|---------|--------------|
-| NER (CV parser) | `ai_models/ner/` | `apps/ai_services/services/cv_parser.py` | Reads a CV and extracts name, email, skills, education, experience, etc. |
-| Question generator | `ai_models/qs_model/` | `apps/ai_services/services/question_generator.py` | Creates interview questions from job details |
-| spaCy `en_core_web_sm` | installed with `python -m spacy download` | CV parser | Extra language processing / fallback |
-
-Good to know:
-
-- Models are big, so the first request after starting the server is slow
-- Models stay in memory after the first call, so later calls are quick
-- The `ner/training/` folder contains the scripts used to train and export the CV model. You do not need them to run the backend
-- The CV parser accepts **PDF** and **DOCX** files only
-
----
-
-## 10. Notes for the frontend developer
-
-You are building your own frontend, so here is what you need:
-
-- **Base URL:** `http://127.0.0.1:8000`
-- **Content type:** send JSON with `Content-Type: application/json`. For file uploads use `FormData`
-- **Login uses cookies.** Add `credentials: 'include'` to every `fetch` call (or `withCredentials: true` in axios):
-
-```javascript
-// Login
-const res = await fetch("http://127.0.0.1:8000/api/auth/login/", {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  credentials: "include",
-  body: JSON.stringify({ email: "ali@example.com", password: "test12345" }),
-});
-const result = await res.json();
-if (result.success) {
-  console.log(result.data);
-}
-```
-
-```javascript
-// Upload a resume
-const formData = new FormData();
-formData.append("candidate_id", 1);
-formData.append("file", fileInput.files[0]);
-
-await fetch("http://127.0.0.1:8000/api/resumes/create/", {
-  method: "POST",
-  credentials: "include",
-  body: formData,   // do NOT set Content-Type yourself for FormData
-});
-```
-
-- Always check `result.success` first, then use `result.data`. On errors, show `result.message`
-- If your frontend runs on `http://localhost:3000`, make sure it is allowed in the CORS settings (`config/settings.py`)
-- Uploaded files are served from `/media/...`
-
----
-
-## 11. Common problems and fixes
-
-**1. `ModuleNotFoundError: No module named 'xyz'`**
-Your virtual environment is probably not active, or packages are missing.
 ```bash
-pip install -r requirements.txt
+npm install
 ```
-Make sure you see `(.venv)` in your terminal.
 
-**2. `OSError: Can't find model 'en_core_web_sm'`**
+Create a `.env.local` file in the frontend directory:
+
+```env
+NEXT_PUBLIC_API_URL=http://127.0.0.1:8000
+```
+
+Start the Next.js development server:
+
 ```bash
-python -m spacy download en_core_web_sm
+npm run dev
 ```
 
-**3. `FileNotFoundError` mentioning `ai_models/qs_model` or `ai_models/ner`**
-The AI models are missing. Do Step 6 again and check the folder names exactly.
+The frontend will normally be available at:
 
-**4. CORS error in the browser**
-In `config/settings.py` (development only):
-```python
-CORS_ALLOW_ALL_ORIGINS = True
+```text
+http://localhost:3000/
 ```
 
-**5. `401 Authentication required`**
-You are not logged in, or your request is not sending the cookie. Login first and use `credentials: 'include'`.
+### 4. Access the Application
 
-**6. `409` duplicate error**
-This is a database rule, not a bug (for example applying to the same job twice).
+After starting both servers:
 
-**7. First AI request takes very long**
-Normal. The model loads into memory the first time. Wait up to a minute.
+- Frontend: `http://localhost:3000/`
+- Backend: `http://127.0.0.1:8000/`
 
-**8. `NOT NULL constraint failed` or strange migration errors**
-Reset the local database (**this deletes all local data**):
-```bash
-# Windows
-del db.sqlite3
-# Mac / Linux
-rm db.sqlite3
-
-python manage.py makemigrations
-python manage.py migrate
-```
-Then create the admin again (Step 8).
-
-**9. PyTorch install is too slow or fails**
-```bash
-pip install torch --index-url https://download.pytorch.org/whl/cpu
-```
-
-**10. Port 8000 already in use**
-Run on another port:
-```bash
-python manage.py runserver 8001
-```
-
-**11. `python` or `pip` is not recognized**
-Python is not in your PATH. Reinstall Python and tick "Add Python to PATH", or try `py` instead of `python` on Windows.
+Make sure the backend is running before testing frontend features that require API communication.
 
 ---
 
-## 12. Security notes
+## AI Model Configuration
 
-This project is for a final-year demo. Before using it for real:
+JobNest uses a locally stored Sentence Transformer model for semantic recommendation calculations.
 
-- Set `DEBUG = False`
-- Remove `CORS_ALLOW_ALL_ORIGINS = True` and list only your real frontend URL
-- Use a strong `SECRET_KEY` stored in `.env`
-- Change the default admin password
-- Use HTTPS and a production server (gunicorn / uvicorn), not `runserver`
-- Add `@login_required_json` and `@admin_required_json` (from `utils/decorators.py`) to every endpoint that should be protected
-- Add rate limiting and file size / type checks for uploads
-- Never commit `.env`, `db.sqlite3` with real data, or uploaded CVs
+The configured model directory is:
+
+```text
+backend/ai_models/job_matching_model/
+```
+
+The recommendation service loads the model from the local directory instead of requiring a model download during normal application execution.
+
+Make sure the model directory is present before testing semantic recommendation functionality.
 
 ---
 
-ok?
+## Current Development Status
+
+The following table summarizes the current implementation status.
+
+| Feature | Development Status |
+|---|---|
+| Custom User Authentication | Implemented |
+| JWT Authentication | Implemented |
+| Candidate Profile Management | Implemented |
+| HR Profile Management | Implemented |
+| Resume Upload and Management | Implemented |
+| Job Management | Implemented |
+| Job Categories and Subcategories | Implemented |
+| Job Search and Filtering | Implemented |
+| Candidate Application Workflow | Implemented |
+| CV Parsing and Information Extraction | Implemented |
+| Master Data Matching | Implemented |
+| Candidate Review and Confirmation of CV Data | Implemented |
+| Candidate Skills Management | Implemented |
+| Candidate Qualifications Management | Implemented |
+| Candidate Languages Management | Implemented |
+| Candidate Experience Management | Implemented |
+| CV-to-Job Application Evaluation Workflow | Implemented and locally tested |
+| Matching Score and Verdict Display | Implemented in testing interface |
+| Candidate-to-Job Recommendation Engine | Implemented as a testable module |
+| Threshold-Based Job Recommendation Filtering | In Progress |
+| Recommendation Integration into Candidate Dashboard | Further integration planned |
+| Live Identity Verification | Planned |
+| AI-Assisted Interview System | Planned |
+
+Development status may change as additional modules are integrated and tested.
+
+---
+
+## Future Enhancements
+
+JobNest is designed to support further improvements in AI-assisted recruitment.
+
+Planned enhancements include:
+
+### 1. Improved Job Recommendations
+
+- Filter jobs using a configurable matching threshold.
+- Sort recommended jobs by matching score.
+- Display suitable job opportunities in the candidate dashboard.
+- Improve recommendation explanations.
+
+### 2. Automated Application Processing
+
+Improve the integration between CV parsing, candidate data confirmation, job applications, and application evaluation.
+
+### 3. Identity Verification
+
+Develop a live camera-based identity verification system.
+
+The planned system will use the candidate's original profile picture as the reference image for face verification.
+
+### 4. AI-Assisted Interview System
+
+Potential interview functionality includes:
+
+- Random interview question generation.
+- Multiple voice tracks.
+- Live video interview functionality.
+- Candidate answer evaluation.
+- Interview assessment.
+
+### 5. Additional Interview Integrity Checks
+
+Further planned research and development includes:
+
+- Face matching.
+- Lip movement and voice consistency checks.
+- Detection of suspicious AI-generated interview answers.
+- Additional interview monitoring functionality.
+
+These features are part of the future development roadmap and should not be considered fully implemented until their integration and testing are complete.
+
+---
+
+## Project Purpose
+
+JobNest is developed to demonstrate how modern web development, database management, Artificial Intelligence, and Natural Language Processing can be combined to improve recruitment workflows.
+
+Instead of relying entirely on manual resume screening, JobNest introduces structured resume processing and AI-assisted matching to help identify potentially suitable candidates.
+
+The platform provides a foundation for a more organized, efficient, and intelligent recruitment process.
+
+---
+
+## Developer
+
+**Project Name:** JobNest  
+**Project Type:** Final Year Project  
+**Domain:** Artificial Intelligence, Recruitment, Web Development, and Natural Language Processing
+
+---
+
+**JobNest - Making Recruitment Smarter with AI.**
