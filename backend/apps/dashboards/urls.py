@@ -295,7 +295,7 @@
 # ]
 
 from django.urls import path
-
+from apps.dashboards.candidate_views import notifications_views
 from .candidate_views.candidate_views import (
     candidate_my_profile,
     candidate_my_profile_update,
@@ -595,5 +595,47 @@ urlpatterns = [
         candidate_delete_application,
         name="candidate-delete-application",
     ),
+
+
+
+
+# Candidate Notifications
+
+path(
+    "candidate/notifications/",
+    notifications_views.candidate_notifications_list,
+    name="candidate-notifications",
+),
+
+path(
+    "candidate/notifications/unread-count/",
+    notifications_views.candidate_unread_notifications_count,
+    name="candidate-unread-notifications-count",
+),
+
+path(
+    "candidate/notifications/read-all/",
+    notifications_views.candidate_notifications_read_all,
+    name="candidate-notifications-read-all",
+),
+
+path(
+    "candidate/notifications/<int:notification_id>/",
+    notifications_views.candidate_notification_detail,
+    name="candidate-notification-detail",
+),
+
+path(
+    "candidate/notifications/<int:notification_id>/update/",
+    notifications_views.candidate_notification_update,
+    name="candidate-notification-update",
+),
+
+path(
+    "candidate/notifications/<int:notification_id>/delete/",
+    notifications_views.candidate_notification_delete,
+    name="candidate-notification-delete",
+),
+
 
 ]
