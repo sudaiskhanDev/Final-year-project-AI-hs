@@ -3,662 +3,2032 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AI Recruitment — Matching Engine Test Console</title>
+<title>AI Recruitment — Matching Engine Console</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-:root{
-color-scheme:light;
---bg:#f4f6fa;--panel:#fff;--panel-2:#f8fafc;
---border:#e2e8f0;--border-strong:#cbd5e1;
---text:#1e293b;--text-soft:#334155;--muted:#64748b;
---primary:#2563eb;--primary-hover:#1d4ed8;--primary-soft:#eff6ff;
---success:#059669;--success-soft:#ecfdf5;
---warning:#d97706;--warning-soft:#fffbeb;
---danger:#dc2626;--danger-soft:#fef2f2;
---info:#0891b2;--info-soft:#ecfeff;
---purple:#7c3aed;--purple-soft:#f5f3ff;
---shadow-sm:0 1px 2px rgba(15,23,42,.05);
---shadow-md:0 1px 3px rgba(15,23,42,.07),0 4px 12px rgba(15,23,42,.05)
+/* ============================================================
+   DESIGN TOKENS
+============================================================ */
+*,
+*::before,
+*::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  /* Surfaces */
+  --bg:            #f1f5f9;
+  --surface:       #ffffff;
+  --surface-2:     #f8fafc;
+  --surface-hover: #f1f5f9;
+
+  /* Borders */
+  --border:        #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  /* Text */
+  --text:       #0f172a;
+  --text-soft:  #334155;
+  --text-muted: #64748b;
+  --text-faint: #94a3b8;
+
+  /* Brand */
+  --primary:        #2563eb;
+  --primary-hover:  #1d4ed8;
+  --primary-soft:   #eff6ff;
+  --primary-border: #bfdbfe;
+
+  /* Semantic */
+  --success:        #059669;
+  --success-soft:   #ecfdf5;
+  --success-border: #a7f3d0;
+
+  --warning:        #d97706;
+  --warning-soft:   #fffbeb;
+  --warning-border: #fde68a;
+
+  --danger:         #dc2626;
+  --danger-soft:    #fef2f2;
+  --danger-border:  #fecaca;
+
+  --info:        #0891b2;
+  --info-soft:   #ecfeff;
+  --info-border: #a5f3fc;
+
+  --purple:        #7c3aed;
+  --purple-soft:   #f5f3ff;
+  --purple-border: #ddd6fe;
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius:    10px;
+  --radius-lg: 16px;
+
+  /* Elevation */
+  --shadow-xs: 0 1px 2px rgba(15,23,42,.04);
+  --shadow-sm: 0 1px 3px rgba(15,23,42,.06), 0 1px 2px rgba(15,23,42,.04);
+  --shadow-md: 0 4px 6px -1px rgba(15,23,42,.07), 0 2px 4px -1px rgba(15,23,42,.04);
+  --shadow-lg: 0 10px 15px -3px rgba(15,23,42,.08), 0 4px 6px -2px rgba(15,23,42,.04);
+  --shadow-xl: 0 20px 25px -5px rgba(15,23,42,.10), 0 8px 10px -6px rgba(15,23,42,.06);
+
+  /* Motion */
+  --transition: 150ms cubic-bezier(.4,0,.2,1);
+  --transition-slow: 300ms cubic-bezier(.4,0,.2,1);
 }
-body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:1.5rem;line-height:1.5;-webkit-font-smoothing:antialiased}
-.container{max-width:1400px;margin:0 auto}
-header{background:linear-gradient(135deg,#fff 0%,#f1f6ff 100%);border:1px solid #dbeafe;border-left:5px solid var(--primary);border-radius:12px;padding:1.75rem 2rem;margin-bottom:1.5rem;box-shadow:var(--shadow-md)}
-header h1{font-size:1.6rem;font-weight:700;color:#1e3a8a;margin-bottom:.4rem;display:flex;align-items:center;gap:.75rem}
-header p{color:var(--muted);font-size:.95rem}
-header .badges{display:flex;gap:.5rem;margin-top:1rem;flex-wrap:wrap}
-.badge{background:#e8f1ff;color:#1d4ed8;border:1px solid #cfe0ff;padding:.35rem .75rem;border-radius:20px;font-size:.8rem;font-weight:600}
-.panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:1.5rem;margin-bottom:1.5rem;box-shadow:var(--shadow-sm)}
-.panel h2{font-size:1.05rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem;color:var(--primary);letter-spacing:.01em}
-.form-row{display:flex;gap:1rem;align-items:flex-end;flex-wrap:wrap}
-.form-group{flex:1;min-width:240px}
-label{display:block;font-size:.8rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:.4rem}
-input[type=text],input[type=number]{width:100%;padding:.7rem 1rem;background:#fff;border:1px solid var(--border-strong);border-radius:8px;color:var(--text);font-size:.95rem;font-family:inherit;transition:border-color .15s,box-shadow .15s}
-input:hover{border-color:#94a3b8}
-input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
-button{padding:.7rem 1.5rem;border-radius:8px;border:none;font-size:.95rem;font-weight:600;cursor:pointer;font-family:inherit;transition:all .15s;display:inline-flex;align-items:center;gap:.5rem}
-.btn-primary{background:var(--primary);color:#fff;box-shadow:0 1px 2px rgba(37,99,235,.25)}
-.btn-primary:hover:not(:disabled){background:var(--primary-hover)}
-.btn-primary:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
-.btn-secondary{background:#fff;color:var(--text-soft);border:1px solid var(--border-strong)}
-.btn-secondary:hover{background:#f1f5f9;border-color:#94a3b8}
-.loading{display:none;text-align:center;padding:2rem;color:var(--muted)}
-.loading.show{display:block}
-.spinner{width:40px;height:40px;border:4px solid #e2e8f0;border-top-color:var(--primary);border-radius:50%;animation:spin .7s linear infinite;margin:0 auto 1rem}
-@keyframes spin{to{transform:rotate(360deg)}}
-.error-box{display:none;background:var(--danger-soft);border:1px solid #fecaca;border-left:4px solid var(--danger);color:#b91c1c;padding:1rem;border-radius:8px;margin-top:1rem;font-size:.9rem;white-space:pre-wrap;font-family:"SF Mono",Monaco,monospace}
-.error-box.show{display:block}
-#resultContainer{display:none}
-#resultContainer.show{display:block}
-.restore-notice{display:none;background:var(--info-soft);border:1px solid #a5f3fc;border-left:4px solid var(--info);color:#0e7490;padding:.7rem 1rem;border-radius:8px;margin-bottom:1rem;font-size:.85rem}
-.restore-notice.show{display:block}
 
-/* Saved applications table */
-.applications-toolbar{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:1rem}
-.applications-count{color:var(--muted);font-size:.85rem}
-.applications-table-wrap{width:100%;overflow-x:auto;border:1px solid var(--border);border-radius:8px}
-.applications-table{width:100%;min-width:720px;border-collapse:collapse;font-size:.88rem}
-.applications-table th,.applications-table td{padding:.8rem 1rem;border-bottom:1px solid var(--border);text-align:left;vertical-align:middle}
-.applications-table th{background:var(--panel-2);color:var(--muted);font-size:.75rem;text-transform:uppercase;letter-spacing:.04em}
-.applications-table tr:last-child td{border-bottom:none}
-.application-id{font-family:"SF Mono",Monaco,monospace;font-weight:700;color:var(--primary)}
-.btn-small{padding:.4rem .8rem;font-size:.8rem}
-.applications-empty{padding:1.25rem;color:var(--muted);text-align:center}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
 
-.score-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;margin-bottom:1.5rem}
-.score-card{background:var(--panel-2);border:1px solid var(--border);border-radius:10px;padding:1.25rem;position:relative;overflow:hidden}
-.score-card:before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:var(--primary)}
-.score-card.skills:before{background:var(--primary)}
-.score-card.experience:before{background:var(--warning)}
-.score-card.qualification:before{background:var(--purple)}
-.score-card.total:before{background:var(--success)}
-.score-card.total{grid-column:1/-1;background:linear-gradient(135deg,var(--success-soft) 0%,var(--primary-soft) 100%);border:1px solid #86efac;box-shadow:0 2px 10px rgba(5,150,105,.08)}
-.score-card .label{font-size:.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.5rem}
-.score-card .value{font-size:2rem;font-weight:700;line-height:1;color:var(--text)}
-.score-card .value .unit{font-size:1rem;color:var(--muted);font-weight:500}
-.score-card .formula{font-size:.75rem;color:var(--muted);margin-top:.5rem;font-family:"SF Mono",Monaco,monospace}
-.score-card .progress-bar{height:6px;background:#e2e8f0;border-radius:3px;margin-top:.75rem;overflow:hidden}
-.score-card .progress-fill{height:100%;border-radius:3px;transition:width .6s ease}
-.score-card.skills .progress-fill{background:var(--primary)}
-.score-card.experience .progress-fill{background:var(--warning)}
-.score-card.qualification .progress-fill{background:var(--purple)}
-.score-card.total .progress-fill{background:var(--success)}
-.verdict-banner{display:flex;align-items:center;gap:1.5rem;padding:1.5rem;border-radius:12px;margin-bottom:1.5rem;flex-wrap:wrap;background:#fff;border:1px solid var(--border);box-shadow:var(--shadow-sm)}
-.verdict-banner.shortlist{background:linear-gradient(135deg,var(--success-soft) 0%,var(--primary-soft) 100%);border:1px solid #a7f3d0;border-left:5px solid var(--success)}
-.verdict-banner.shortlist h3{color:#047857}
-.verdict-banner.reject{background:linear-gradient(135deg,var(--danger-soft) 0%,var(--warning-soft) 100%);border:1px solid #fecaca;border-left:5px solid var(--danger)}
-.verdict-banner.reject h3{color:#b91c1c}
-.verdict-banner .icon{font-size:3rem;line-height:1}
-.verdict-banner .info h3{font-size:1.5rem;margin-bottom:.25rem;letter-spacing:.02em}
-.verdict-banner .info p{color:var(--muted);font-size:.9rem}
-.two-col{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:1.5rem}
-@media(max-width:900px){.two-col{grid-template-columns:1fr}}
-.list-block{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:1.25rem;box-shadow:var(--shadow-sm)}
-.list-block h4{font-size:.9rem;font-weight:700;margin-bottom:.75rem;display:flex;align-items:center;gap:.5rem}
-.list-block h4.success{color:var(--success)}
-.list-block h4.danger{color:var(--danger)}
-.list-block ul{list-style:none;display:flex;flex-wrap:wrap;gap:.5rem}
-.list-block li{background:var(--panel-2);padding:.4rem .8rem;border-radius:6px;font-size:.85rem;border:1px solid var(--border);color:var(--text-soft)}
-.list-block.empty li{background:transparent;border-style:dashed;color:var(--muted);font-style:italic}
-.details-table{width:100%;border-collapse:collapse;font-size:.9rem}
-.details-table tr{border-bottom:1px solid var(--border)}
-.details-table tr:last-child{border-bottom:none}
-.details-table th,.details-table td{padding:.75rem 1rem;text-align:left}
-.details-table th{color:var(--muted);font-weight:600;width:40%;background:var(--panel-2)}
-.details-table td{color:var(--text);font-family:"SF Mono",Monaco,monospace;font-size:.85rem}
-.tabs{display:flex;gap:.25rem;margin-bottom:1rem;border-bottom:1px solid var(--border)}
-.tab{background:none;border:none;color:var(--muted);padding:.75rem 1.25rem;font-size:.9rem;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;border-radius:0;box-shadow:none}
-.tab:hover{color:var(--text-soft);background:transparent}
-.tab.active{color:var(--primary);border-bottom-color:var(--primary)}
-.tab-content{display:none}
-.tab-content.active{display:block}
-pre{background:var(--panel-2);border:1px solid var(--border);border-radius:8px;padding:1rem;overflow-x:auto;font-family:"SF Mono",Monaco,monospace;font-size:.8rem;line-height:1.6;max-height:500px;color:#334155}
-.flow-diagram{display:flex;flex-direction:column;gap:.85rem;padding:1rem 0}
-.flow-step{display:flex;gap:1rem;align-items:flex-start}
-.flow-step .num{width:32px;height:32px;background:var(--primary);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;font-size:.9rem;box-shadow:0 1px 4px rgba(37,99,235,.3)}
-.flow-step .desc{padding-top:.35rem;font-size:.9rem}
-.flow-step .desc strong{color:var(--text);display:block;margin-bottom:.15rem}
-.flow-step .desc span{color:var(--muted);font-size:.85rem}
-.flow-step .desc code{background:#eef2f7;padding:.1rem .4rem;border-radius:4px;font-size:.85rem;color:#1d4ed8;border:1px solid #e2e8f0}
-.text-muted{color:var(--muted)}
-.mt-1{margin-top:.5rem}
-details{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:.75rem 1rem;margin-bottom:1rem;box-shadow:var(--shadow-sm)}
-details summary{cursor:pointer;color:var(--muted);font-size:.85rem;font-weight:600;user-select:none}
-details[open] summary{margin-bottom:.75rem;color:var(--primary)}
-details code{background:#eef2f7;padding:.1rem .4rem;border-radius:4px;color:#1d4ed8;font-size:.85rem;border:1px solid #e2e8f0}
+/* ============================================================
+   BASE
+============================================================ */
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+               "Helvetica Neue", Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  padding: 1.5rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@media (max-width: 640px) {
+  body { padding: 1rem; }
+}
+
+.container {
+  max-width: 1400px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+/* ============================================================
+   HEADER
+============================================================ */
+.app-header {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  color: #fff;
+  border-radius: var(--radius-lg);
+  padding: 2rem 2.25rem;
+  box-shadow: var(--shadow-lg);
+  isolation: isolate;
+}
+
+.app-header::before {
+  content: "";
+  position: absolute;
+  top: -60%;
+  right: -10%;
+  width: 460px;
+  height: 460px;
+  background: radial-gradient(circle, rgba(37,99,235,.35) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.app-header::after {
+  content: "";
+  position: absolute;
+  bottom: -70%;
+  left: -5%;
+  width: 380px;
+  height: 380px;
+  background: radial-gradient(circle, rgba(124,58,237,.25) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.header-top {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.header-icon {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(37,99,235,.18);
+  border: 1px solid rgba(96,165,250,.30);
+  border-radius: 14px;
+  color: #93c5fd;
+}
+
+.header-text h1 {
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin-bottom: .25rem;
+}
+
+.header-text p {
+  color: rgba(203,213,225,.85);
+  font-size: .92rem;
+}
+
+.header-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-top: 1.5rem;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.14);
+  color: rgba(226,232,240,.92);
+  padding: .4rem .8rem;
+  border-radius: 999px;
+  font-size: .75rem;
+  font-weight: 600;
+  letter-spacing: .01em;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.badge svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2;
+  opacity: .9;
+}
+
+/* ============================================================
+   PANELS
+============================================================ */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  box-shadow: var(--shadow-xs);
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+
+.panel-title svg {
+  width: 18px;
+  height: 18px;
+  color: var(--primary);
+  stroke-width: 2;
+}
+
+.panel-subtitle {
+  color: var(--text-muted);
+  font-size: .82rem;
+  margin-top: .25rem;
+}
+
+/* ============================================================
+   CONFIG (collapsible details)
+============================================================ */
+.config {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+  overflow: hidden;
+}
+
+.config > summary {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: 1rem 1.5rem;
+  cursor: pointer;
+  font-size: .9rem;
+  font-weight: 600;
+  color: var(--text-soft);
+  user-select: none;
+  list-style: none;
+  transition: background var(--transition);
+}
+
+.config > summary::-webkit-details-marker { display: none; }
+
+.config > summary:hover { background: var(--surface-2); }
+
+.config > summary svg {
+  width: 18px;
+  height: 18px;
+  color: var(--text-muted);
+  stroke-width: 2;
+  transition: transform var(--transition);
+}
+
+.config[open] > summary {
+  border-bottom: 1px solid var(--border);
+  color: var(--primary);
+}
+
+.config[open] > summary svg { color: var(--primary); }
+
+.config-body { padding: 1.25rem 1.5rem 1.5rem; }
+
+/* ============================================================
+   FORMS
+============================================================ */
+.form-row {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.form-group {
+  flex: 1;
+  min-width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+}
+
+.form-group.compact {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+label {
+  font-size: .72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+
+input[type="text"],
+input[type="number"] {
+  width: 100%;
+  padding: .75rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-size: .92rem;
+  font-family: inherit;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+input:hover { border-color: var(--text-faint); }
+
+input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px rgba(37,99,235,.12);
+}
+
+.helper {
+  font-size: .78rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.helper code {
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+  padding: .1rem .4rem;
+  border-radius: 4px;
+  font-family: "SF Mono", Monaco, Consolas, monospace;
+  font-size: .78rem;
+  border: 1px solid var(--primary-border);
+}
+
+/* ============================================================
+   BUTTONS
+============================================================ */
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  padding: .7rem 1.35rem;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  font-size: .9rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all var(--transition);
+  white-space: nowrap;
+  line-height: 1;
+}
+
+button svg { width: 16px; height: 16px; stroke-width: 2; }
+
+button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+  box-shadow: 0 1px 2px rgba(37,99,235,.25), 0 0 0 0 rgba(37,99,235,.15);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+  box-shadow: 0 2px 4px rgba(37,99,235,.30), 0 0 0 3px rgba(37,99,235,.10);
+  transform: translateY(-1px);
+}
+
+.btn-primary:active:not(:disabled) { transform: translateY(0); }
+
+.btn-primary:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+.btn-secondary {
+  background: var(--surface);
+  color: var(--text-soft);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-xs);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--surface-2);
+  border-color: var(--text-faint);
+}
+
+.btn-secondary:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.btn-danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-color: var(--danger-border);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #fee2e2;
+}
+
+.btn-small {
+  padding: .4rem .75rem;
+  font-size: .78rem;
+  border-radius: var(--radius-sm);
+}
+
+.btn-small svg { width: 13px; height: 13px; }
+
+/* ============================================================
+   LOADING / ERROR / NOTICE
+============================================================ */
+.loading {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 2.5rem 1rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.loading.show { display: flex; }
+
+.spinner {
+  width: 42px;
+  height: 42px;
+  border: 3px solid var(--border);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.loading p { font-size: .9rem; }
+
+.error-box {
+  display: none;
+  background: var(--danger-soft);
+  border: 1px solid var(--danger-border);
+  border-left: 4px solid var(--danger);
+  color: #991b1b;
+  padding: 1rem 1.15rem;
+  border-radius: var(--radius);
+  margin-top: 1rem;
+  font-size: .86rem;
+  white-space: pre-wrap;
+  font-family: "SF Mono", Monaco, Consolas, monospace;
+  line-height: 1.6;
+}
+
+.error-box.show { display: block; }
+
+.restore-notice {
+  display: none;
+  align-items: center;
+  gap: .65rem;
+  background: var(--info-soft);
+  border: 1px solid var(--info-border);
+  border-left: 4px solid var(--info);
+  color: #155e75;
+  padding: .75rem 1rem;
+  border-radius: var(--radius);
+  font-size: .85rem;
+}
+
+.restore-notice.show { display: flex; }
+
+.restore-notice svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  stroke-width: 2;
+}
+
+/* ============================================================
+   APPLICATIONS TABLE
+============================================================ */
+.applications-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.applications-count {
+  font-size: .82rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.applications-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  font-size: .86rem;
+}
+
+.applications-table thead th {
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: .7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  text-align: left;
+  padding: .85rem 1rem;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.applications-table tbody td {
+  padding: .9rem 1rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+  color: var(--text-soft);
+}
+
+.applications-table tbody tr:last-child td { border-bottom: none; }
+
+.applications-table tbody tr {
+  transition: background var(--transition);
+}
+
+.applications-table tbody tr:hover {
+  background: var(--surface-hover);
+}
+
+.application-id {
+  display: inline-flex;
+  align-items: center;
+  padding: .15rem .55rem;
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+  border: 1px solid var(--primary-border);
+  border-radius: var(--radius-sm);
+  font-family: "SF Mono", Monaco, Consolas, monospace;
+  font-weight: 700;
+  font-size: .82rem;
+}
+
+.applications-empty {
+  padding: 2rem 1rem;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: .88rem;
+}
+
+/* Status badges */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: .2rem .6rem;
+  border-radius: 999px;
+  font-size: .74rem;
+  font-weight: 600;
+  background: var(--surface-2);
+  color: var(--text-soft);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.status-badge.success {
+  background: var(--success-soft);
+  color: #047857;
+  border-color: var(--success-border);
+}
+
+.status-badge.danger {
+  background: var(--danger-soft);
+  color: #b91c1c;
+  border-color: var(--danger-border);
+}
+
+.status-badge.warning {
+  background: var(--warning-soft);
+  color: #b45309;
+  border-color: var(--warning-border);
+}
+
+.status-badge.info {
+  background: var(--info-soft);
+  color: #0e7490;
+  border-color: var(--info-border);
+}
+
+/* Skeleton */
+.skeleton-row td { padding: .9rem 1rem; }
+
+.skeleton {
+  background: linear-gradient(90deg,
+    #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+  border-radius: 4px;
+}
+
+@keyframes shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ============================================================
+   RESULT CONTAINER
+============================================================ */
+#resultContainer {
+  display: none;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+#resultContainer.show { display: flex; }
+
+/* ============================================================
+   VERDICT BANNER
+============================================================ */
+.verdict-banner {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1.5rem 2rem;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  flex-wrap: wrap;
+  position: relative;
+  overflow: hidden;
+}
+
+.verdict-banner::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 5px;
+  background: var(--text-muted);
+}
+
+.verdict-banner.shortlist {
+  background: linear-gradient(135deg, var(--success-soft) 0%, var(--primary-soft) 100%);
+  border-color: var(--success-border);
+}
+
+.verdict-banner.shortlist::before { background: var(--success); }
+
+.verdict-banner.reject {
+  background: linear-gradient(135deg, var(--danger-soft) 0%, var(--warning-soft) 100%);
+  border-color: var(--danger-border);
+}
+
+.verdict-banner.reject::before { background: var(--danger); }
+
+.verdict-banner .icon {
+  flex-shrink: 0;
+  font-size: 2.75rem;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.7);
+  box-shadow: var(--shadow-sm);
+}
+
+.verdict-banner .info { flex: 1; min-width: 200px; }
+
+.verdict-banner .info h3 {
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: .02em;
+  margin-bottom: .25rem;
+  color: var(--text);
+}
+
+.verdict-banner.shortlist .info h3 { color: #065f46; }
+.verdict-banner.reject .info h3 { color: #991b1b; }
+
+.verdict-banner .info p {
+  color: var(--text-muted);
+  font-size: .88rem;
+}
+
+.verdict-app-id {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.verdict-app-id .label {
+  font-size: .7rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  margin-bottom: .15rem;
+}
+
+.verdict-app-id .value {
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* ============================================================
+   DETAILS TABLE
+============================================================ */
+.details-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .88rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.details-table tr { border-bottom: 1px solid var(--border); }
+.details-table tr:last-child { border-bottom: none; }
+
+.details-table th {
+  text-align: left;
+  padding: .8rem 1rem;
+  width: 38%;
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: .82rem;
+  background: var(--surface-2);
+}
+
+.details-table td {
+  padding: .8rem 1rem;
+  color: var(--text);
+  font-family: "SF Mono", Monaco, Consolas, monospace;
+  font-size: .84rem;
+  word-break: break-word;
+}
+
+/* ============================================================
+   SCORE CARDS
+============================================================ */
+.score-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+
+@media (max-width: 768px) {
+  .score-grid { grid-template-columns: 1fr; }
+}
+
+.score-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+  position: relative;
+  overflow: hidden;
+  transition: transform var(--transition), box-shadow var(--transition);
+}
+
+.score-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.score-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--primary);
+}
+
+.score-card.skills::before { background: var(--primary); }
+.score-card.experience::before { background: var(--warning); }
+.score-card.qualification::before { background: var(--purple); }
+
+.score-card.total {
+  grid-column: 1 / -1;
+  background: linear-gradient(135deg, var(--success-soft) 0%, var(--primary-soft) 100%);
+  border-color: var(--success-border);
+}
+
+.score-card.total::before { background: var(--success); }
+
+.score-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: .72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  margin-bottom: .75rem;
+  gap: .5rem;
+}
+
+.score-weight {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: .15rem .55rem;
+  border-radius: 999px;
+  font-size: .68rem;
+  color: var(--text-soft);
+  font-weight: 700;
+}
+
+.score-value {
+  font-size: 2.1rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text);
+  margin-bottom: .5rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.score-value .unit {
+  font-size: 1rem;
+  color: var(--text-muted);
+  font-weight: 500;
+  margin-left: .25rem;
+}
+
+.score-formula {
+  font-size: .74rem;
+  color: var(--text-muted);
+  font-family: "SF Mono", Monaco, Consolas, monospace;
+  margin-bottom: .85rem;
+  line-height: 1.4;
+}
+
+.progress-bar {
+  height: 6px;
+  background: var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.7s cubic-bezier(.4,0,.2,1);
+  background: var(--primary);
+}
+
+.score-card.experience .progress-fill { background: var(--warning); }
+.score-card.qualification .progress-fill { background: var(--purple); }
+.score-card.total .progress-fill { background: var(--success); }
+
+/* ============================================================
+   TWO-COLUMN LISTS
+============================================================ */
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+}
+
+@media (max-width: 900px) {
+  .two-col { grid-template-columns: 1fr; }
+}
+
+.list-block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+  box-shadow: var(--shadow-xs);
+}
+
+.list-block h4 {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  font-size: .85rem;
+  font-weight: 700;
+  margin-bottom: .85rem;
+  letter-spacing: -0.01em;
+}
+
+.list-block h4 svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.2;
+}
+
+.list-block h4.success { color: var(--success); }
+.list-block h4.danger  { color: var(--danger); }
+
+.list-block ul {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.list-block li {
+  background: var(--surface-2);
+  padding: .4rem .8rem;
+  border-radius: var(--radius-sm);
+  font-size: .82rem;
+  border: 1px solid var(--border);
+  color: var(--text-soft);
+  font-weight: 500;
+}
+
+.list-block.empty li {
+  background: transparent;
+  border-style: dashed;
+  color: var(--text-faint);
+  font-style: italic;
+  font-weight: 400;
+}
+
+/* ============================================================
+   TABS
+============================================================ */
+.tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 1.25rem;
+}
+
+.tab {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  padding: .85rem 1.25rem;
+  font-size: .88rem;
+  font-weight: 600;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  border-radius: 0;
+  box-shadow: none;
+  transition: color var(--transition), border-color var(--transition);
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.tab svg { width: 15px; height: 15px; stroke-width: 2; }
+
+.tab:hover {
+  color: var(--text-soft);
+  background: transparent;
+  transform: none;
+  box-shadow: none;
+}
+
+.tab.active {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+}
+
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* ============================================================
+   CODE / JSON
+============================================================ */
+.code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: .75rem;
+  flex-wrap: wrap;
+}
+
+.code-header .label {
+  font-size: .82rem;
+  color: var(--text-muted);
+}
+
+pre {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.15rem;
+  overflow: auto;
+  font-family: "SF Mono", Monaco, Consolas, monospace;
+  font-size: .78rem;
+  line-height: 1.65;
+  max-height: 520px;
+  color: var(--text-soft);
+  tab-size: 2;
+}
+
+/* ============================================================
+   FLOW DIAGRAM
+============================================================ */
+.flow-diagram {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.flow-step {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  position: relative;
+  padding-bottom: 1.15rem;
+}
+
+.flow-step:last-child { padding-bottom: 0; }
+
+.flow-step:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 17px;
+  top: 36px;
+  bottom: 0;
+  width: 2px;
+  background: linear-gradient(to bottom, var(--primary-border) 0%, transparent 100%);
+}
+
+.flow-step .num {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: .88rem;
+  box-shadow: 0 2px 6px rgba(37,99,235,.28);
+  position: relative;
+  z-index: 1;
+}
+
+.flow-step .desc {
+  flex: 1;
+  padding-top: .3rem;
+}
+
+.flow-step .desc strong {
+  display: block;
+  font-size: .9rem;
+  color: var(--text);
+  font-weight: 700;
+  margin-bottom: .2rem;
+}
+
+.flow-step .desc span {
+  font-size: .82rem;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+.flow-step .desc code {
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+  padding: .1rem .4rem;
+  border-radius: 4px;
+  font-size: .78rem;
+  border: 1px solid var(--primary-border);
+  font-family: "SF Mono", Monaco, Consolas, monospace;
+}
+
+/* ============================================================
+   UTILITIES
+============================================================ */
+.text-muted { color: var(--text-muted); }
+.mt-1 { margin-top: .5rem; }
+
+/* Center footer action */
+.actions-footer {
+  display: flex;
+  justify-content: center;
+  padding: 1rem 0 0;
+}
 </style>
 </head>
 <body>
 <div class="container">
 
-<header>
-  <h1>🎯 AI Recruitment — Matching Engine Test Console</h1>
-  <p>CV Parser + Aliases + Weighted Scoring — End-to-End Demonstration</p>
-  <div class="badges">
-    <span class="badge">🧠 CV Parser v1.2.1</span>
-    <span class="badge">🔗 Skill + Education Aliases</span>
-    <span class="badge">⚖️ 50% Skills · 30% Experience · 20% Qualification</span>
-    <span class="badge">💾 Auto-Save to DB</span>
-  </div>
-</header>
-
-<details>
-  <summary>⚙️ API Configuration</summary>
-  <div class="form-row">
-    <div class="form-group">
-      <label for="apiBase">Backend Base URL</label>
-      <input type="text" id="apiBase" value="http://127.0.0.1:8000">
-      <p class="text-muted mt-1" style="font-size:.8rem">
-        Endpoint: <code id="endpointPreview">http://127.0.0.1:8000/api/workflows/evaluate-application/9/</code>
-      </p>
-    </div>
-  </div>
-</details>
-
-<div class="panel">
-  <h2>🗂️ Applications Saved in Database</h2>
-  <div class="applications-toolbar">
-    <span class="applications-count" id="applicationsCount">Loading applications...</span>
-    <button type="button" class="btn-secondary" id="refreshApplicationsBtn">↻ Refresh Applications</button>
-  </div>
-  <div class="error-box" id="applicationsError"></div>
-  <div class="applications-table-wrap">
-    <table class="applications-table">
-      <thead>
-        <tr>
-          <th>Application ID</th><th>Candidate</th><th>Job</th>
-          <th>Status</th><th>Applied At</th><th>Action</th>
-        </tr>
-      </thead>
-      <tbody id="applicationsTableBody">
-        <tr><td colspan="6" class="applications-empty">Loading applications...</td></tr>
-      </tbody>
-    </table>
-  </div>
-</div>
-
-<div class="panel">
-  <h2>📋 Step 1 — Select Application to Evaluate</h2>
-  <div class="form-row">
-    <div class="form-group">
-      <label for="appIdInput">Application ID</label>
-      <input type="number" id="appIdInput" value="9" placeholder="e.g. 9" min="1" autocomplete="off">
-      <p class="text-muted mt-1" style="font-size:.8rem">Select an application from the database table above, or enter its ID manually.</p>
-    </div>
-    <div class="form-group" style="flex:0 0 auto">
-      <label>&nbsp;</label>
-      <button type="button" class="btn-primary" id="evaluateBtn">🚀 Evaluate Application</button>
-    </div>
-  </div>
-  <div class="loading" id="loading">
-    <div class="spinner"></div>
-    <p>Parsing CV, computing scores, saving to database...</p>
-  </div>
-  <div class="error-box" id="errorBox"></div>
-</div>
-
-<div id="resultContainer">
-  <div class="restore-notice" id="restoreNotice">
-    ℹ️ Showing the last saved evaluation (restored after page reload). Press
-    <strong>Evaluate Application</strong> again to re-run it.
-  </div>
-
-  <div class="verdict-banner" id="verdictBanner">
-    <div class="icon" id="verdictIcon">✓</div>
-    <div class="info">
-      <h3 id="verdictText">SHORTLISTED</h3>
-      <p id="verdictSubtext">Total score meets or exceeds minimum threshold</p>
-    </div>
-    <div style="margin-left:auto;text-align:right">
-      <div class="text-muted" style="font-size:.8rem">APPLICATION #</div>
-      <div style="font-size:2rem;font-weight:700;color:var(--text)" id="displayAppId">—</div>
-    </div>
-  </div>
-
-  <div class="panel">
-    <h2>👤 Step 2 — Candidate & Job Context</h2>
-    <table class="details-table">
-      <tr><th>Candidate Name</th><td id="displayCandidateName">—</td></tr>
-      <tr><th>Job Title</th><td id="displayJobTitle">—</td></tr>
-      <tr><th>Minimum Required Score</th><td id="displayMinScore">—</td></tr>
-      <tr><th>Matching ID (DB)</th><td id="displayMatchingId">—</td></tr>
-    </table>
-  </div>
-
-  <div class="panel">
-    <h2>📊 Step 3 — Score Breakdown</h2>
-    <div class="score-grid">
-      <div class="score-card skills">
-        <div class="label">Skills Match · 50% weight</div>
-        <div class="value" id="skillsValue">—<span class="unit">%</span></div>
-        <div class="formula" id="skillsFormula">matched / required × 100</div>
-        <div class="progress-bar"><div class="progress-fill" id="skillsProgress" style="width:0%"></div></div>
+  <!-- ============================================================
+       HEADER
+  ============================================================ -->
+  <header class="app-header">
+    <div class="header-top">
+      <div class="header-icon">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2a5 5 0 0 0-5 5c0 1.5.7 2.8 1.7 3.7A5 5 0 0 0 5 15a5 5 0 0 0 5 5h4a5 5 0 0 0 5-5 5 5 0 0 0-3.7-4.3A5 5 0 0 0 17 7a5 5 0 0 0-5-5z"/>
+          <path d="M9 12h6"/>
+          <path d="M12 9v6"/>
+        </svg>
       </div>
-      <div class="score-card experience">
-        <div class="label">Experience · 30% weight</div>
-        <div class="value" id="expValue">—<span class="unit">%</span></div>
-        <div class="formula" id="expFormula">min(100, candidate / required × 100)</div>
-        <div class="progress-bar"><div class="progress-fill" id="expProgress" style="width:0%"></div></div>
-      </div>
-      <div class="score-card qualification">
-        <div class="label">Qualification · 20% weight</div>
-        <div class="value" id="qualValue">—<span class="unit">%</span></div>
-        <div class="formula" id="qualFormula">matched / required × 100</div>
-        <div class="progress-bar"><div class="progress-fill" id="qualProgress" style="width:0%"></div></div>
-      </div>
-      <div class="score-card total">
-        <div class="label">Weighted Total Score</div>
-        <div class="value" id="totalValue">—<span class="unit">/ 100</span></div>
-        <div class="formula" id="totalFormula">skills × 0.50 + experience × 0.30 + qualification × 0.20</div>
-        <div class="progress-bar"><div class="progress-fill" id="totalProgress" style="width:0%"></div></div>
+      <div class="header-text">
+        <h1>AI Recruitment — Matching Engine</h1>
+        <p>CV Parser · Alias Canonicalization · Weighted Scoring · Auto-Persistence</p>
       </div>
     </div>
-  </div>
 
-  <div class="two-col">
-    <div class="list-block">
-      <h4 class="success">✓ Matched Skills</h4>
-      <ul id="matchedSkills"><li class="text-muted">None</li></ul>
+    <div class="header-badges">
+      <span class="badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M12 2a5 5 0 0 0-5 5c0 1.5.7 2.8 1.7 3.7A5 5 0 0 0 5 15a5 5 0 0 0 5 5h4a5 5 0 0 0 5-5 5 5 0 0 0-3.7-4.3A5 5 0 0 0 17 7a5 5 0 0 0-5-5z"/>
+        </svg>
+        CV Parser v1.2.1
+      </span>
+      <span class="badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+        </svg>
+        Skill + Education Aliases
+      </span>
+      <span class="badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M12 3v18"/>
+          <path d="M5 7h14"/>
+          <path d="M5 17h14"/>
+          <circle cx="12" cy="7" r="2"/>
+          <circle cx="12" cy="17" r="2"/>
+        </svg>
+        50% Skills · 30% Experience · 20% Qualification
+      </span>
+      <span class="badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <ellipse cx="12" cy="5" rx="9" ry="3"/>
+          <path d="M3 5v14a9 3 0 0 0 18 0V5"/>
+          <path d="M3 12a9 3 0 0 0 18 0"/>
+        </svg>
+        Auto-Save to DB
+      </span>
     </div>
-    <div class="list-block">
-      <h4 class="danger">✗ Missing Skills</h4>
-      <ul id="missingSkills"><li class="text-muted">None</li></ul>
-    </div>
-  </div>
+  </header>
 
-  <div class="two-col">
-    <div class="list-block">
-      <h4 class="success">✓ Matched Qualifications</h4>
-      <ul id="matchedQuals"><li class="text-muted">None</li></ul>
-    </div>
-    <div class="list-block">
-      <h4 class="danger">✗ Missing Qualifications</h4>
-      <ul id="missingQuals"><li class="text-muted">None</li></ul>
-    </div>
-  </div>
-
-  <div class="panel">
-    <h2>🧮 Step 4 — Calculation Trace</h2>
-    <table class="details-table">
-      <tr><th>Candidate Experience (years)</th><td id="displayCandExp">—</td></tr>
-      <tr><th>Required Experience (years)</th><td id="displayReqExp">—</td></tr>
-      <tr><th>Skills Formula</th><td id="displaySkillsFormula">—</td></tr>
-      <tr><th>Experience Formula</th><td id="displayExpFormula">—</td></tr>
-      <tr><th>Qualification Formula</th><td id="displayQualFormula">—</td></tr>
-      <tr><th>Total Formula</th><td id="displayTotalFormula">—</td></tr>
-    </table>
-  </div>
-
-  <div class="panel">
-    <div class="tabs">
-      <button type="button" class="tab active" data-tab="json">📄 Raw Response JSON</button>
-      <button type="button" class="tab" data-tab="flow">🔄 System Flow</button>
-    </div>
-    <div class="tab-content active" id="tab-json">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem">
-        <span class="text-muted" style="font-size:.85rem">Full API response (for faculty demonstration)</span>
-        <button type="button" class="btn-secondary" id="copyJsonBtn" style="padding:.4rem 1rem;font-size:.8rem">📋 Copy</button>
+  <!-- ============================================================
+       API CONFIGURATION
+  ============================================================ -->
+  <details class="config">
+    <summary>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+      API Configuration
+    </summary>
+    <div class="config-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="apiBase">Backend Base URL</label>
+          <input type="text" id="apiBase" value="http://127.0.0.1:8000" spellcheck="false">
+          <p class="helper mt-1">
+            Endpoint:
+            <code id="endpointPreview">http://127.0.0.1:8000/api/workflows/evaluate-application/9/</code>
+          </p>
+        </div>
       </div>
-      <pre id="jsonOutput"></pre>
     </div>
-    <div class="tab-content" id="tab-flow">
-      <div class="flow-diagram">
-        <div class="flow-step"><div class="num">1</div><div class="desc"><strong>HR selects Application #<span id="flowAppId">—</span></strong><span>POST <code>/api/workflows/evaluate-application/{id}/</code></span></div></div>
-        <div class="flow-step"><div class="num">2</div><div class="desc"><strong>View validates application exists</strong><span><code>Application.objects.get(pk=id)</code></span></div></div>
-        <div class="flow-step"><div class="num">3</div><div class="desc"><strong>Resume file is parsed by CV Parser</strong><span>PDF/DOCX → structured JSON (skills, education, experience)</span></div></div>
-        <div class="flow-step"><div class="num">4</div><div class="desc"><strong>Aliases canonicalize both sides</strong><span><code>"JS" → "javascript"</code> · <code>"BSCS" → "bachelors"</code></span></div></div>
-        <div class="flow-step"><div class="num">5</div><div class="desc"><strong>3 component scores computed</strong><span>Skills (50%) · Experience (30%) · Qualification (20%)</span></div></div>
-        <div class="flow-step"><div class="num">6</div><div class="desc"><strong>Weighted total + verdict</strong><span><code>total = Σ(score × weight)</code> · compared vs minimum_score</span></div></div>
-        <div class="flow-step"><div class="num">7</div><div class="desc"><strong>ResumeMatching row saved in DB</strong><span>Persisted for HR dashboard, audit trail</span></div></div>
-        <div class="flow-step"><div class="num">8</div><div class="desc"><strong>JSON response returned to frontend</strong><span>Displayed above with breakdown</span></div></div>
+  </details>
+
+  <!-- ============================================================
+       APPLICATIONS IN DATABASE
+  ============================================================ -->
+  <section class="panel">
+    <div class="panel-header">
+      <div>
+        <div class="panel-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-linecap="round" stroke-linejoin="round">
+            <ellipse cx="12" cy="5" rx="9" ry="3"/>
+            <path d="M3 5v14a9 3 0 0 0 18 0V5"/>
+            <path d="M3 12a9 3 0 0 0 18 0"/>
+          </svg>
+          Applications Saved in Database
+        </div>
+        <p class="panel-subtitle">
+          Select any application from the table below, or enter its ID manually.
+        </p>
       </div>
+      <button type="button" class="btn-secondary btn-small" id="refreshApplicationsBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 0 1 15-6.7L21 8"/>
+          <path d="M21 3v5h-5"/>
+          <path d="M21 12a9 9 0 0 1-15 6.7L3 16"/>
+          <path d="M3 21v-5h5"/>
+        </svg>
+        Refresh
+      </button>
+    </div>
+
+    <div class="applications-toolbar">
+      <span class="applications-count" id="applicationsCount">Loading applications…</span>
+    </div>
+
+    <div class="error-box" id="applicationsError"></div>
+
+    <div class="table-wrap">
+      <table class="applications-table">
+        <thead>
+          <tr>
+            <th>Application ID</th>
+            <th>Candidate</th>
+            <th>Job</th>
+            <th>Status</th>
+            <th>Applied At</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="applicationsTableBody">
+          <tr class="skeleton-row">
+            <td><div class="skeleton" style="width:60px;height:16px"></div></td>
+            <td><div class="skeleton" style="width:120px;height:16px"></div></td>
+            <td><div class="skeleton" style="width:140px;height:16px"></div></td>
+            <td><div class="skeleton" style="width:80px;height:16px"></div></td>
+            <td><div class="skeleton" style="width:140px;height:16px"></div></td>
+            <td><div class="skeleton" style="width:64px;height:26px;border-radius:6px"></div></td>
+          </tr>
+          <tr class="skeleton-row">
+            <td><div class="skeleton" style="width:60px;height:16px"></div></td>
+            <td><div class="skeleton" style="width:110px;height:16px"></div></td>
+            <td><div class="skeleton" style="width:130px;height:16px"></div></td>
+            <td><div class="skeleton" style="width:80px;height:16px"></div></td>
+            <td><div class="skeleton" style="width:140px;height:16px"></div></td>
+            <td><div class="skeleton" style="width:64px;height:26px;border-radius:6px"></div></td>
+          </tr>
+          <tr class="skeleton-row">
+            <td><div class="skeleton" style="width:60px;height:16px"></div></td>
+            <td><div class="skeleton" style="width:130px;height:16px"></div></td>
+            <td><div class="skeleton" style="width:120px;height:16px"></div></td>
+            <td><div class="skeleton" style="width:80px;height:16px"></div></td>
+            <td><div class="skeleton" style="width:140px;height:16px"></div></td>
+            <td><div class="skeleton" style="width:64px;height:26px;border-radius:6px"></div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       STEP 1 — EVALUATE
+  ============================================================ -->
+  <section class="panel">
+    <div class="panel-header">
+      <div>
+        <div class="panel-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 11l3 3L22 4"/>
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+          </svg>
+          Step 1 — Select Application to Evaluate
+        </div>
+        <p class="panel-subtitle">
+          Enter an application ID or pick one from the table above.
+        </p>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label for="appIdInput">Application ID</label>
+        <input type="number" id="appIdInput" value="9"
+               placeholder="e.g. 9" min="1" autocomplete="off">
+        <p class="helper mt-1">
+          Select an application from the database table above, or enter its ID manually.
+        </p>
+      </div>
+      <div class="form-group compact">
+        <label>&nbsp;</label>
+        <button type="button" class="btn-primary" id="evaluateBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a10 10 0 0 1 10 10c0 5.52-4.48 10-10 10S2 17.52 2 12"/>
+            <path d="M12 2v10l6 3"/>
+          </svg>
+          Evaluate Application
+        </button>
+      </div>
+    </div>
+
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <p>Parsing CV, computing scores, saving to database…</p>
+    </div>
+
+    <div class="error-box" id="errorBox"></div>
+  </section>
+
+  <!-- ============================================================
+       RESULTS
+  ============================================================ -->
+  <div id="resultContainer">
+
+    <div class="restore-notice" id="restoreNotice">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/>
+        <path d="M12 16v-4"/>
+        <path d="M12 8h.01"/>
+      </svg>
+      <span>
+        Showing the last saved evaluation (restored after page reload).
+        Press <strong>Evaluate Application</strong> again to re-run it.
+      </span>
+    </div>
+
+    <!-- VERDICT BANNER -->
+    <div class="verdict-banner" id="verdictBanner">
+      <div class="icon" id="verdictIcon">✓</div>
+      <div class="info">
+        <h3 id="verdictText">SHORTLISTED</h3>
+        <p id="verdictSubtext">Total score meets or exceeds minimum threshold</p>
+      </div>
+      <div class="verdict-app-id">
+        <div class="label">Application #</div>
+        <div class="value" id="displayAppId">—</div>
+      </div>
+    </div>
+
+    <!-- CANDIDATE + JOB CONTEXT -->
+    <section class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+          Step 2 — Candidate &amp; Job Context
+        </div>
+      </div>
+
+      <table class="details-table">
+        <tr><th>Candidate Name</th><td id="displayCandidateName">—</td></tr>
+        <tr><th>Job Title</th><td id="displayJobTitle">—</td></tr>
+        <tr><th>Minimum Required Score</th><td id="displayMinScore">—</td></tr>
+        <tr><th>Matching ID (DB)</th><td id="displayMatchingId">—</td></tr>
+      </table>
+    </section>
+
+    <!-- SCORE BREAKDOWN -->
+    <section class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3v18h18"/>
+            <path d="M7 16l4-4 4 4 5-5"/>
+          </svg>
+          Step 3 — Score Breakdown
+        </div>
+      </div>
+
+      <div class="score-grid">
+        <div class="score-card skills">
+          <div class="score-label">
+            Skills Match
+            <span class="score-weight">50%</span>
+          </div>
+          <div class="score-value" id="skillsValue">—<span class="unit">%</span></div>
+          <div class="score-formula" id="skillsFormula">matched / required × 100</div>
+          <div class="progress-bar"><div class="progress-fill" id="skillsProgress" style="width:0%"></div></div>
+        </div>
+
+        <div class="score-card experience">
+          <div class="score-label">
+            Experience
+            <span class="score-weight">30%</span>
+          </div>
+          <div class="score-value" id="expValue">—<span class="unit">%</span></div>
+          <div class="score-formula" id="expFormula">min(100, candidate / required × 100)</div>
+          <div class="progress-bar"><div class="progress-fill" id="expProgress" style="width:0%"></div></div>
+        </div>
+
+        <div class="score-card qualification">
+          <div class="score-label">
+            Qualification
+            <span class="score-weight">20%</span>
+          </div>
+          <div class="score-value" id="qualValue">—<span class="unit">%</span></div>
+          <div class="score-formula" id="qualFormula">matched / required × 100</div>
+          <div class="progress-bar"><div class="progress-fill" id="qualProgress" style="width:0%"></div></div>
+        </div>
+
+        <div class="score-card total">
+          <div class="score-label">
+            Weighted Total Score
+            <span class="score-weight">Final</span>
+          </div>
+          <div class="score-value" id="totalValue">—<span class="unit">/ 100</span></div>
+          <div class="score-formula" id="totalFormula">
+            skills × 0.50 + experience × 0.30 + qualification × 0.20
+          </div>
+          <div class="progress-bar"><div class="progress-fill" id="totalProgress" style="width:0%"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MATCHED / MISSING SKILLS -->
+    <div class="two-col">
+      <div class="list-block">
+        <h4 class="success">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 6L9 17l-5-5"/>
+          </svg>
+          Matched Skills
+        </h4>
+        <ul id="matchedSkills"><li>None</li></ul>
+      </div>
+      <div class="list-block">
+        <h4 class="danger">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6L6 18"/>
+            <path d="M6 6l12 12"/>
+          </svg>
+          Missing Skills
+        </h4>
+        <ul id="missingSkills"><li>None</li></ul>
+      </div>
+    </div>
+
+    <!-- MATCHED / MISSING QUALIFICATIONS -->
+    <div class="two-col">
+      <div class="list-block">
+        <h4 class="success">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 10L12 5 2 10l10 5 10-5z"/>
+            <path d="M6 12v5c0 1.1 2.7 2 6 2s6-.9 6-2v-5"/>
+          </svg>
+          Matched Qualifications
+        </h4>
+        <ul id="matchedQuals"><li>None</li></ul>
+      </div>
+      <div class="list-block">
+        <h4 class="danger">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6L6 18"/>
+            <path d="M6 6l12 12"/>
+          </svg>
+          Missing Qualifications
+        </h4>
+        <ul id="missingQuals"><li>None</li></ul>
+      </div>
+    </div>
+
+    <!-- CALCULATION TRACE -->
+    <section class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="2" width="16" height="20" rx="2"/>
+            <path d="M8 6h8"/>
+            <path d="M8 10h8"/>
+            <path d="M8 14h5"/>
+            <path d="M8 18h5"/>
+          </svg>
+          Step 4 — Calculation Trace
+        </div>
+      </div>
+
+      <table class="details-table">
+        <tr><th>Candidate Experience (years)</th><td id="displayCandExp">—</td></tr>
+        <tr><th>Required Experience (years)</th><td id="displayReqExp">—</td></tr>
+        <tr><th>Skills Formula</th><td id="displaySkillsFormula">—</td></tr>
+        <tr><th>Experience Formula</th><td id="displayExpFormula">—</td></tr>
+        <tr><th>Qualification Formula</th><td id="displayQualFormula">—</td></tr>
+        <tr><th>Total Formula</th><td id="displayTotalFormula">—</td></tr>
+      </table>
+    </section>
+
+    <!-- TABS -->
+    <section class="panel">
+      <div class="tabs">
+        <button type="button" class="tab active" data-tab="json">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <path d="M14 2v6h6"/>
+          </svg>
+          Raw Response JSON
+        </button>
+        <button type="button" class="tab" data-tab="flow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 0 1 15-6.7L21 8"/>
+            <path d="M21 3v5h-5"/>
+            <path d="M21 12a9 9 0 0 1-15 6.7L3 16"/>
+            <path d="M3 21v-5h5"/>
+          </svg>
+          System Flow
+        </button>
+      </div>
+
+      <div class="tab-content active" id="tab-json">
+        <div class="code-header">
+          <span class="label">Full API response (for faculty demonstration)</span>
+          <button type="button" class="btn-secondary btn-small" id="copyJsonBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2"/>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+            Copy
+          </button>
+        </div>
+        <pre id="jsonOutput"></pre>
+      </div>
+
+      <div class="tab-content" id="tab-flow">
+        <div class="flow-diagram">
+          <div class="flow-step">
+            <div class="num">1</div>
+            <div class="desc">
+              <strong>HR selects Application #<span id="flowAppId">—</span></strong>
+              <span>POST <code>/api/workflows/evaluate-application/{id}/</code></span>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="num">2</div>
+            <div class="desc">
+              <strong>View validates application exists</strong>
+              <span><code>Application.objects.get(pk=id)</code></span>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="num">3</div>
+            <div class="desc">
+              <strong>Resume file is parsed by CV Parser</strong>
+              <span>PDF/DOCX → structured JSON (skills, education, experience)</span>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="num">4</div>
+            <div class="desc">
+              <strong>Aliases canonicalize both sides</strong>
+              <span><code>"JS" → "javascript"</code> · <code>"BSCS" → "bachelors"</code></span>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="num">5</div>
+            <div class="desc">
+              <strong>3 component scores computed</strong>
+              <span>Skills (50%) · Experience (30%) · Qualification (20%)</span>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="num">6</div>
+            <div class="desc">
+              <strong>Weighted total + verdict</strong>
+              <span><code>total = Σ(score × weight)</code> · compared vs minimum_score</span>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="num">7</div>
+            <div class="desc">
+              <strong>ResumeMatching row saved in DB</strong>
+              <span>Persisted for HR dashboard, audit trail</span>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="num">8</div>
+            <div class="desc">
+              <strong>JSON response returned to frontend</strong>
+              <span>Displayed above with breakdown</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CLEAR -->
+    <div class="actions-footer">
+      <button type="button" class="btn-secondary" id="clearBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 6h18"/>
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>
+          <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+        </svg>
+        Clear and Start Over
+      </button>
     </div>
   </div>
 
-  <div class="panel" style="text-align:center">
-    <button type="button" class="btn-secondary" id="clearBtn">🗑️ Clear and Start Over</button>
-  </div>
-</div>
 </div>
 
 <script>
 (function(){
 "use strict";
 
-/* Prevent accidental form submission or page refresh */
-window.addEventListener("submit",function(e){
+/* ============================================================
+   Prevent accidental form submission or page refresh
+============================================================ */
+window.addEventListener("submit", function(e){
   e.preventDefault();
   e.stopPropagation();
   return false;
-},true);
+}, true);
 
-window.addEventListener("keydown",function(e){
-  var t=e.target;
-  var isTextField=t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA");
-  if(e.key==="Enter"&&!isTextField){
+window.addEventListener("keydown", function(e){
+  var t = e.target;
+  var isTextField = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA");
+  if (e.key === "Enter" && !isTextField) {
     e.preventDefault();
     return false;
   }
-},true);
+}, true);
 
-/* Element references */
-var $=function(id){return document.getElementById(id);};
+/* ============================================================
+   Element references
+============================================================ */
+var $ = function(id){ return document.getElementById(id); };
 
-var apiBaseInput=$("apiBase");
-var endpointPreview=$("endpointPreview");
-var appIdInput=$("appIdInput");
-var evaluateBtn=$("evaluateBtn");
-var loading=$("loading");
-var errorBox=$("errorBox");
-var resultContainer=$("resultContainer");
-var clearBtn=$("clearBtn");
-var copyJsonBtn=$("copyJsonBtn");
-var jsonOutput=$("jsonOutput");
-var restoreNotice=$("restoreNotice");
+var apiBaseInput           = $("apiBase");
+var endpointPreview        = $("endpointPreview");
+var appIdInput             = $("appIdInput");
+var evaluateBtn            = $("evaluateBtn");
+var loading                = $("loading");
+var errorBox               = $("errorBox");
+var resultContainer        = $("resultContainer");
+var clearBtn               = $("clearBtn");
+var copyJsonBtn            = $("copyJsonBtn");
+var jsonOutput             = $("jsonOutput");
+var restoreNotice          = $("restoreNotice");
 
-var applicationsCount=$("applicationsCount");
-var applicationsTableBody=$("applicationsTableBody");
-var applicationsError=$("applicationsError");
-var refreshApplicationsBtn=$("refreshApplicationsBtn");
+var applicationsCount      = $("applicationsCount");
+var applicationsTableBody  = $("applicationsTableBody");
+var applicationsError      = $("applicationsError");
+var refreshApplicationsBtn = $("refreshApplicationsBtn");
 
 /* Save last evaluation in session storage */
-var STORAGE_KEY="aiRecruit.lastEvaluation.v1";
+var STORAGE_KEY = "aiRecruit.lastEvaluation.v1";
 
-function saveResult(payload,elapsed){
-  try{
-    sessionStorage.setItem(STORAGE_KEY,JSON.stringify({
-      payload:payload,
-      elapsed:elapsed,
-      ts:Date.now()
+function saveResult(payload, elapsed){
+  try {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
+      payload: payload,
+      elapsed: elapsed,
+      ts: Date.now()
     }));
-  }catch(e){}
+  } catch (e) {}
 }
 
 function loadResult(){
-  try{
-    var raw=sessionStorage.getItem(STORAGE_KEY);
-    if(!raw)return null;
-    var obj=JSON.parse(raw);
-    if(obj&&obj.payload)return obj;
-  }catch(e){}
+  try {
+    var raw = sessionStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    var obj = JSON.parse(raw);
+    if (obj && obj.payload) return obj;
+  } catch (e) {}
   return null;
 }
 
 function clearStoredResult(){
-  try{sessionStorage.removeItem(STORAGE_KEY);}catch(e){}
+  try { sessionStorage.removeItem(STORAGE_KEY); } catch (e) {}
 }
 
-/* Update evaluation endpoint preview */
+/* ============================================================
+   Endpoint preview
+============================================================ */
 function updateEndpointPreview(){
-  var base=(apiBaseInput.value||"").trim().replace(/\/+$/,"");
-  var id=appIdInput.value||"{id}";
-  endpointPreview.textContent=base+"/api/workflows/evaluate-application/"+id+"/";
+  var base = (apiBaseInput.value || "").trim().replace(/\/+$/, "");
+  var id   = appIdInput.value || "{id}";
+  endpointPreview.textContent =
+    base + "/api/workflows/evaluate-application/" + id + "/";
 }
 
-apiBaseInput.addEventListener("input",updateEndpointPreview);
-appIdInput.addEventListener("input",updateEndpointPreview);
+apiBaseInput.addEventListener("input", updateEndpointPreview);
+appIdInput.addEventListener("input", updateEndpointPreview);
 updateEndpointPreview();
 
-/* Escape API values before displaying them in HTML */
+/* ============================================================
+   Escape API values before displaying in HTML
+============================================================ */
 function escapeHtml(s){
-  return String(s==null?"":s)
-    .replace(/&/g,"&amp;")
-    .replace(/</g,"&lt;")
-    .replace(/>/g,"&gt;")
-    .replace(/"/g,"&quot;")
-    .replace(/'/g,"&#39;");
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
-/* Extract applications from the API response */
+/* ============================================================
+   Applications helpers
+============================================================ */
 function extractApplications(responseData){
-  var value=responseData;
+  var value = responseData;
 
   // Admin dashboard API response: {success, message, data}
-  if(value&&typeof value==="object"&&"data" in value){
-    value=value.data;
+  if (value && typeof value === "object" && "data" in value) {
+    value = value.data;
   }
 
-  if(Array.isArray(value))return value;
-  if(value&&Array.isArray(value.results))return value.results;
+  if (Array.isArray(value)) return value;
+  if (value && Array.isArray(value.results)) return value.results;
 
   return null;
 }
 
 function formatApplicationDate(value){
-  if(!value)return "—";
-  var date=new Date(value);
-  return isNaN(date.getTime())?String(value):date.toLocaleString();
+  if (!value) return "—";
+  var date = new Date(value);
+  return isNaN(date.getTime()) ? String(value) : date.toLocaleString();
 }
 
-/* Render all saved applications in the table */
-function renderApplications(applications){
-  applicationsTableBody.innerHTML="";
+function renderSkeletonRows(count){
+  var html = "";
+  for (var i = 0; i < count; i++) {
+    html +=
+      '<tr class="skeleton-row">' +
+        '<td><div class="skeleton" style="width:60px;height:16px"></div></td>' +
+        '<td><div class="skeleton" style="width:120px;height:16px"></div></td>' +
+        '<td><div class="skeleton" style="width:140px;height:16px"></div></td>' +
+        '<td><div class="skeleton" style="width:80px;height:16px"></div></td>' +
+        '<td><div class="skeleton" style="width:140px;height:16px"></div></td>' +
+        '<td><div class="skeleton" style="width:64px;height:26px;border-radius:6px"></div></td>' +
+      '</tr>';
+  }
+  return html;
+}
 
-  if(!applications.length){
-    applicationsTableBody.innerHTML=
+function getStatusClass(status){
+  var s = String(status || "").toLowerCase();
+  if (s.indexOf("shortlist") !== -1 || s.indexOf("accept") !== -1) return "status-badge success";
+  if (s.indexOf("reject") !== -1 || s.indexOf("decline") !== -1) return "status-badge danger";
+  if (s.indexOf("pending") !== -1 || s.indexOf("review") !== -1) return "status-badge warning";
+  if (s.indexOf("interview") !== -1 || s.indexOf("progress") !== -1) return "status-badge info";
+  return "status-badge";
+}
+
+function renderApplications(applications){
+  applicationsTableBody.innerHTML = "";
+
+  if (!applications.length) {
+    applicationsTableBody.innerHTML =
       '<tr><td colspan="6" class="applications-empty">No applications found in the database.</td></tr>';
-    applicationsCount.textContent="0 applications found";
+    applicationsCount.textContent = "0 applications found";
     return;
   }
 
   applications.forEach(function(app){
-    var id=app.application_id!=null?app.application_id:app.id;
-    var row=document.createElement("tr");
+    var id = app.application_id != null ? app.application_id : app.id;
+    var row = document.createElement("tr");
+    var statusClass = getStatusClass(app.application_status);
 
-    row.innerHTML=
-      '<td><span class="application-id">#'+escapeHtml(id==null?"—":id)+'</span></td>'+
-      '<td>'+escapeHtml(app.candidate_name||"—")+'</td>'+
-      '<td>'+escapeHtml(app.job_title||"—")+'</td>'+
-      '<td>'+escapeHtml(app.application_status||"—")+'</td>'+
-      '<td>'+escapeHtml(formatApplicationDate(app.applied_at))+'</td>'+
-      '<td><button type="button" class="btn-primary btn-small select-application-btn" data-app-id="'+
-      escapeHtml(id==null?"":id)+'"'+(id==null?" disabled":"")+'>Select</button></td>';
+    row.innerHTML =
+      '<td><span class="application-id">#' +
+        escapeHtml(id == null ? "—" : id) + '</span></td>' +
+      '<td>' + escapeHtml(app.candidate_name || "—") + '</td>' +
+      '<td>' + escapeHtml(app.job_title || "—") + '</td>' +
+      '<td><span class="' + statusClass + '">' +
+        escapeHtml(app.application_status || "—") + '</span></td>' +
+      '<td>' + escapeHtml(formatApplicationDate(app.applied_at)) + '</td>' +
+      '<td>' +
+        '<button type="button" class="btn-primary btn-small select-application-btn" ' +
+        'data-app-id="' + escapeHtml(id == null ? "" : id) + '"' +
+        (id == null ? " disabled" : "") + '>Select</button>' +
+      '</td>';
 
     applicationsTableBody.appendChild(row);
   });
 
-  applicationsCount.textContent=applications.length+" application"+
-    (applications.length===1?"":"s")+" fetched from database";
+  applicationsCount.textContent =
+    applications.length + " application" + (applications.length === 1 ? "" : "s") +
+    " fetched from database";
 }
 
 /* Same API endpoint used by the Admin Dashboard */
 function loadApplications(){
-  var base=(apiBaseInput.value||"").trim().replace(/\/+$/,"");
-  var url=base+"/api/applications/";
+  var base = (apiBaseInput.value || "").trim().replace(/\/+$/, "");
+  var url  = base + "/api/applications/";
 
-  refreshApplicationsBtn.disabled=true;
+  refreshApplicationsBtn.disabled = true;
   applicationsError.classList.remove("show");
-  applicationsCount.textContent="Loading applications...";
-  applicationsTableBody.innerHTML=
-    '<tr><td colspan="6" class="applications-empty">Loading applications...</td></tr>';
+  applicationsCount.textContent = "Loading applications…";
+  applicationsTableBody.innerHTML = renderSkeletonRows(3);
 
-  var headers={"Accept":"application/json"};
+  var headers = { "Accept": "application/json" };
 
   // Use the JobNest login access token if available.
-  try{
-    var token=localStorage.getItem("accessToken");
-    if(token){
-      headers.Authorization="Bearer "+token;
+  try {
+    var token = localStorage.getItem("accessToken");
+    if (token) {
+      headers.Authorization = "Bearer " + token;
     }
-  }catch(e){}
+  } catch (e) {}
 
-  fetch(url,{
-    method:"GET",
-    headers:headers,
-    cache:"no-store"
+  fetch(url, {
+    method: "GET",
+    headers: headers,
+    cache: "no-store"
   })
   .then(function(response){
     return response.text().then(function(txt){
-      var data=null;
+      var data = null;
+      try { data = txt ? JSON.parse(txt) : null; } catch (e) {}
 
-      try{
-        data=txt?JSON.parse(txt):null;
-      }catch(e){}
-
-      if(!response.ok){
-        var message=data&&(data.message||data.detail||data.error);
-        throw new Error(message||("HTTP "+response.status+" "+response.statusText));
+      if (!response.ok) {
+        var message = data && (data.message || data.detail || data.error);
+        throw new Error(message || ("HTTP " + response.status + " " + response.statusText));
       }
-
-      if(data===null){
+      if (data === null) {
         throw new Error("Server returned a non-JSON response.");
       }
-
       return data;
     });
   })
   .then(function(responseData){
-    var applications=extractApplications(responseData);
-
-    if(!applications){
-      throw new Error("Unexpected response: applications array was not found in /api/applications/.");
+    var applications = extractApplications(responseData);
+    if (!applications) {
+      throw new Error(
+        "Unexpected response: applications array was not found in /api/applications/."
+      );
     }
-
     renderApplications(applications);
   })
   .catch(function(error){
-    console.error("Applications API error:",error);
+    console.error("Applications API error:", error);
 
-    applicationsCount.textContent="Applications could not be loaded";
-    applicationsTableBody.innerHTML=
+    applicationsCount.textContent = "Applications could not be loaded";
+    applicationsTableBody.innerHTML =
       '<tr><td colspan="6" class="applications-empty">Could not fetch applications.</td></tr>';
 
-    applicationsError.textContent=
-      "❌ "+error.message+
-      "\n\nAPI: "+url+
+    applicationsError.textContent =
+      "❌ " + error.message +
+      "\n\nAPI: " + url +
       "\nCheck backend, CORS, and authentication if required.";
 
     applicationsError.classList.add("show");
   })
   .then(function(){
-    refreshApplicationsBtn.disabled=false;
+    refreshApplicationsBtn.disabled = false;
   });
 }
 
 /* Select an application from the database table */
-applicationsTableBody.addEventListener("click",function(event){
-  var button=event.target.closest(".select-application-btn");
-  if(!button)return;
+applicationsTableBody.addEventListener("click", function(event){
+  var button = event.target.closest(".select-application-btn");
+  if (!button) return;
 
-  var id=button.getAttribute("data-app-id");
-  if(!id)return;
+  var id = button.getAttribute("data-app-id");
+  if (!id) return;
 
-  appIdInput.value=id;
+  appIdInput.value = id;
   updateEndpointPreview();
   appIdInput.focus();
 });
 
 /* Refresh applications */
-refreshApplicationsBtn.addEventListener("click",function(event){
+refreshApplicationsBtn.addEventListener("click", function(event){
   event.preventDefault();
   loadApplications();
 });
 
 /* Reload applications if backend URL changes */
-apiBaseInput.addEventListener("change",loadApplications);
+apiBaseInput.addEventListener("change", loadApplications);
 
 /* Automatically fetch applications when page opens */
 loadApplications();
 
-/* Evaluation helpers */
-function hideError(){
-  errorBox.classList.remove("show");
-}
+/* ============================================================
+   Evaluation helpers
+============================================================ */
+function hideError(){ errorBox.classList.remove("show"); }
 
 function showError(msg){
-  errorBox.textContent=msg;
+  errorBox.textContent = msg;
   errorBox.classList.add("show");
 }
 
 /* Evaluate selected application */
 function runEvaluation(){
-  var appId=(appIdInput.value||"").trim();
+  var appId = (appIdInput.value || "").trim();
 
-  if(!appId){
+  if (!appId) {
     showError("Please enter an Application ID");
     return;
   }
 
-  var base=(apiBaseInput.value||"").trim().replace(/\/+$/,"");
-  var url=base+"/api/workflows/evaluate-application/"+appId+"/";
+  var base = (apiBaseInput.value || "").trim().replace(/\/+$/, "");
+  var url  = base + "/api/workflows/evaluate-application/" + appId + "/";
 
-  evaluateBtn.disabled=true;
+  evaluateBtn.disabled = true;
   hideError();
   restoreNotice.classList.remove("show");
   resultContainer.classList.remove("show");
   loading.classList.add("show");
 
-  var startTime=(window.performance&&performance.now)?performance.now():Date.now();
+  var startTime =
+    (window.performance && performance.now) ? performance.now() : Date.now();
 
-  fetch(url,{
-    method:"POST",
-    headers:{"Content-Type":"application/json"},
-    cache:"no-store"
+  fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    cache: "no-store"
   })
   .then(function(response){
-    var elapsed=Math.round(
-      ((window.performance&&performance.now)?performance.now():Date.now())-startTime
+    var elapsed = Math.round(
+      ((window.performance && performance.now) ? performance.now() : Date.now())
+      - startTime
     );
 
     return response.text().then(function(txt){
-      var parsed=null;
+      var parsed = null;
+      try { parsed = txt ? JSON.parse(txt) : null; } catch (e) {}
 
-      try{
-        parsed=txt?JSON.parse(txt):null;
-      }catch(e){}
-
-      if(!response.ok){
-        var msg=(parsed&&(parsed.message||parsed.detail||parsed.error))||
-          ("HTTP "+response.status+" "+response.statusText);
+      if (!response.ok) {
+        var msg = (parsed && (parsed.message || parsed.detail || parsed.error)) ||
+          ("HTTP " + response.status + " " + response.statusText);
         throw new Error(msg);
       }
-
-      if(parsed===null){
+      if (parsed === null) {
         throw new Error("Server returned a non-JSON response.");
       }
-
-      return {data:parsed,elapsed:elapsed};
+      return { data: parsed, elapsed: elapsed };
     });
   })
   .then(function(res){
-    var payload=(res.data&&typeof res.data==="object"&&"data" in res.data)
-      ?res.data.data
-      :res.data;
+    var payload =
+      (res.data && typeof res.data === "object" && "data" in res.data)
+        ? res.data.data
+        : res.data;
 
-    if(!payload||typeof payload!=="object"){
+    if (!payload || typeof payload !== "object") {
       throw new Error("Unexpected response shape from server.");
     }
 
-    renderResult(payload,res.elapsed);
-    saveResult(payload,res.elapsed);
+    renderResult(payload, res.elapsed);
+    saveResult(payload, res.elapsed);
 
     restoreNotice.classList.remove("show");
     resultContainer.classList.add("show");
 
     setTimeout(function(){
-      try{
-        resultContainer.scrollIntoView({behavior:"smooth",block:"start"});
-      }catch(e){
-        window.scrollTo(0,resultContainer.offsetTop);
+      try {
+        resultContainer.scrollIntoView({ behavior: "smooth", block: "start" });
+      } catch (e) {
+        window.scrollTo(0, resultContainer.offsetTop);
       }
-    },100);
+    }, 100);
   })
   .catch(function(err){
-    console.error("Evaluate error:",err);
+    console.error("Evaluate error:", err);
 
     showError(
-      "❌ "+err.message+
-      "\n\nCheck:\n• Backend running at "+base+
-      "\n• Application #"+appId+" exists"+
+      "❌ " + err.message +
+      "\n\nCheck:" +
+      "\n• Backend running at " + base +
+      "\n• Application #" + appId + " exists" +
       "\n• CORS configured for this origin"
     );
   })
   .then(function(){
-    evaluateBtn.disabled=false;
+    evaluateBtn.disabled = false;
     loading.classList.remove("show");
   });
 }
 
-evaluateBtn.addEventListener("click",function(event){
+evaluateBtn.addEventListener("click", function(event){
   event.preventDefault();
   event.stopPropagation();
   runEvaluation();
@@ -666,8 +2036,8 @@ evaluateBtn.addEventListener("click",function(event){
 });
 
 /* Enter in application ID field runs evaluation */
-appIdInput.addEventListener("keydown",function(event){
-  if(event.key==="Enter"){
+appIdInput.addEventListener("keydown", function(event){
+  if (event.key === "Enter") {
     event.preventDefault();
     event.stopPropagation();
     runEvaluation();
@@ -675,224 +2045,246 @@ appIdInput.addEventListener("keydown",function(event){
   }
 });
 
-/* Update score cards */
-function setScore(prefix,value){
-  var el=$(prefix+"Value");
-  var bar=$(prefix+"Progress");
-  var v=Number(value);
+/* ============================================================
+   Score card updates
+============================================================ */
+function setScore(prefix, value){
+  var el  = $(prefix + "Value");
+  var bar = $(prefix + "Progress");
+  var v   = Number(value);
 
-  if(!isFinite(v))v=0;
+  if (!isFinite(v)) v = 0;
 
-  if(prefix==="total"){
-    el.innerHTML=v+'<span class="unit">/ 100</span>';
-  }else{
-    el.innerHTML=v+'<span class="unit">%</span>';
+  if (prefix === "total") {
+    el.innerHTML = v + '<span class="unit">/ 100</span>';
+  } else {
+    el.innerHTML = v + '<span class="unit">%</span>';
   }
 
-  bar.style.width=Math.max(0,Math.min(100,v))+"%";
+  bar.style.width = Math.max(0, Math.min(100, v)) + "%";
 }
 
 /* Render matched and missing lists */
-function renderList(id,arr,isEmptyIsGood){
-  var ul=$(id);
+function renderList(id, arr, isEmptyIsGood){
+  var ul = $(id);
 
-  if(!arr||arr.length===0){
-    ul.innerHTML='<li class="text-muted">'+
-      (isEmptyIsGood?"None — good!":"None")+"</li>";
-    ul.classList.add("empty");
-  }else{
-    ul.classList.remove("empty");
-    ul.innerHTML=arr.map(function(x){
-      return "<li>"+escapeHtml(String(x))+"</li>";
+  if (!arr || arr.length === 0) {
+    ul.innerHTML = '<li>' + (isEmptyIsGood ? "None — good!" : "None") + '</li>';
+    ul.parentElement.classList.add("empty");
+  } else {
+    ul.parentElement.classList.remove("empty");
+    ul.innerHTML = arr.map(function(x){
+      return "<li>" + escapeHtml(String(x)) + "</li>";
     }).join("");
   }
 }
 
-/* Render evaluation response */
-function renderResult(r,elapsed){
-  r=r||{};
-  var d=r.details||{};
+/* ============================================================
+   Render evaluation response
+============================================================ */
+function renderResult(r, elapsed){
+  r = r || {};
+  var d = r.details || {};
 
-  var mSkills=d.matched_skills||[];
-  var msSkills=d.missing_skills||[];
-  var mQuals=d.matched_qualifications||[];
-  var msQuals=d.missing_qualifications||[];
+  var mSkills  = d.matched_skills || [];
+  var msSkills = d.missing_skills || [];
+  var mQuals   = d.matched_qualifications || [];
+  var msQuals  = d.missing_qualifications || [];
 
-  var skillsScore=Number(r.skills_score)||0;
-  var expScore=Number(r.experience_score)||0;
-  var qualScore=Number(r.qualification_score)||0;
-  var totalScore=Number(r.total_score)||0;
-  var minScore=Number(r.minimum_score)||0;
+  var skillsScore = Number(r.skills_score) || 0;
+  var expScore    = Number(r.experience_score) || 0;
+  var qualScore   = Number(r.qualification_score) || 0;
+  var totalScore  = Number(r.total_score) || 0;
+  var minScore    = Number(r.minimum_score) || 0;
 
-  var candExp=Number(d.candidate_experience);
-  if(!isFinite(candExp))candExp=0;
+  var candExp = Number(d.candidate_experience);
+  if (!isFinite(candExp)) candExp = 0;
 
-  var reqExp=Number(d.required_experience);
-  if(!isFinite(reqExp))reqExp=0;
+  var reqExp = Number(d.required_experience);
+  if (!isFinite(reqExp)) reqExp = 0;
 
   /* Verdict banner */
-  var banner=$("verdictBanner");
-  var icon=$("verdictIcon");
-  var vText=$("verdictText");
-  var vSub=$("verdictSubtext");
+  var banner = $("verdictBanner");
+  var icon   = $("verdictIcon");
+  var vText  = $("verdictText");
+  var vSub   = $("verdictSubtext");
 
-  var verdictRaw=String(r.verdict==null?"":r.verdict).toLowerCase();
-  var isShortlist=verdictRaw.indexOf("short")===0;
+  var verdictRaw = String(r.verdict == null ? "" : r.verdict).toLowerCase();
+  var isShortlist = verdictRaw.indexOf("short") === 0;
 
-  if(isShortlist){
-    banner.className="verdict-banner shortlist";
-    icon.textContent="✅";
-    vText.textContent="SHORTLISTED";
-    vSub.textContent="Score "+totalScore+"% meets minimum threshold ("+minScore+"%)";
-  }else{
-    banner.className="verdict-banner reject";
-    icon.textContent="❌";
-    vText.textContent="REJECTED";
-    vSub.textContent="Score "+totalScore+"% below minimum threshold ("+minScore+"%)";
+  if (isShortlist) {
+    banner.className = "verdict-banner shortlist";
+    icon.textContent = "✅";
+    vText.textContent = "SHORTLISTED";
+    vSub.textContent =
+      "Score " + totalScore + "% meets minimum threshold (" + minScore + "%)";
+  } else {
+    banner.className = "verdict-banner reject";
+    icon.textContent = "❌";
+    vText.textContent = "REJECTED";
+    vSub.textContent =
+      "Score " + totalScore + "% below minimum threshold (" + minScore + "%)";
   }
 
   /* Candidate and job context */
-  $("displayAppId").textContent=r.application_id!=null?r.application_id:"—";
-  $("flowAppId").textContent=r.application_id!=null?r.application_id:"—";
-  $("displayCandidateName").textContent=r.candidate_name||"—";
-  $("displayJobTitle").textContent=r.job_title||"—";
-  $("displayMinScore").textContent=minScore+"%";
-  $("displayMatchingId").textContent=r.matching_id!=null?r.matching_id:"—";
+  $("displayAppId").textContent =
+    r.application_id != null ? r.application_id : "—";
+  $("flowAppId").textContent =
+    r.application_id != null ? r.application_id : "—";
+  $("displayCandidateName").textContent = r.candidate_name || "—";
+  $("displayJobTitle").textContent      = r.job_title || "—";
+  $("displayMinScore").textContent      = minScore + "%";
+  $("displayMatchingId").textContent    =
+    r.matching_id != null ? r.matching_id : "—";
 
   /* Score cards */
-  setScore("skills",skillsScore);
-  setScore("exp",expScore);
-  setScore("qual",qualScore);
-  setScore("total",totalScore);
+  setScore("skills", skillsScore);
+  setScore("exp",    expScore);
+  setScore("qual",   qualScore);
+  setScore("total",  totalScore);
 
   /* Inline formulas */
-  var skillsTotal=mSkills.length+msSkills.length;
-  var qualsTotal=mQuals.length+msQuals.length;
+  var skillsTotal = mSkills.length + msSkills.length;
+  var qualsTotal  = mQuals.length + msQuals.length;
 
-  $("skillsFormula").textContent=
-    mSkills.length+" matched / "+skillsTotal+" required";
+  $("skillsFormula").textContent =
+    mSkills.length + " matched / " + skillsTotal + " required";
 
-  $("expFormula").textContent=reqExp>0
-    ?"min(100, "+candExp+" / "+reqExp+" × 100)"
-    :"no experience requirement → full credit";
+  $("expFormula").textContent = reqExp > 0
+    ? "min(100, " + candExp + " / " + reqExp + " × 100)"
+    : "no experience requirement → full credit";
 
-  $("qualFormula").textContent=
-    mQuals.length+" matched / "+qualsTotal+" required";
+  $("qualFormula").textContent =
+    mQuals.length + " matched / " + qualsTotal + " required";
 
-  $("totalFormula").textContent=
-    skillsScore+" × 0.50 + "+expScore+" × 0.30 + "+qualScore+" × 0.20 = "+totalScore;
+  $("totalFormula").textContent =
+    skillsScore + " × 0.50 + " + expScore + " × 0.30 + " +
+    qualScore + " × 0.20 = " + totalScore;
 
   /* Calculation trace */
-  $("displayCandExp").textContent=candExp+" years";
-  $("displayReqExp").textContent=reqExp+" years";
+  $("displayCandExp").textContent = candExp + " years";
+  $("displayReqExp").textContent  = reqExp + " years";
 
-  $("displaySkillsFormula").textContent=
-    "("+mSkills.length+" / "+skillsTotal+") × 100 = "+skillsScore+"%";
+  $("displaySkillsFormula").textContent =
+    "(" + mSkills.length + " / " + skillsTotal + ") × 100 = " + skillsScore + "%";
 
-  $("displayExpFormula").textContent=reqExp>0
-    ?"min(100, "+candExp+" / "+reqExp+" × 100) = "+expScore+"%"
-    :"no experience requirement → "+expScore+"%";
+  $("displayExpFormula").textContent = reqExp > 0
+    ? "min(100, " + candExp + " / " + reqExp + " × 100) = " + expScore + "%"
+    : "no experience requirement → " + expScore + "%";
 
-  $("displayQualFormula").textContent=
-    "("+mQuals.length+" / "+qualsTotal+") × 100 = "+qualScore+"%";
+  $("displayQualFormula").textContent =
+    "(" + mQuals.length + " / " + qualsTotal + ") × 100 = " + qualScore + "%";
 
-  $("displayTotalFormula").textContent=
-    skillsScore+"×0.5 + "+expScore+"×0.3 + "+qualScore+"×0.2 = "+totalScore+"%";
+  $("displayTotalFormula").textContent =
+    skillsScore + "×0.5 + " + expScore + "×0.3 + " +
+    qualScore + "×0.2 = " + totalScore + "%";
 
   /* Matched and missing items */
-  renderList("matchedSkills",mSkills,false);
-  renderList("missingSkills",msSkills,true);
-  renderList("matchedQuals",mQuals,false);
-  renderList("missingQuals",msQuals,true);
+  renderList("matchedSkills", mSkills,  false);
+  renderList("missingSkills", msSkills, true);
+  renderList("matchedQuals",  mQuals,   false);
+  renderList("missingQuals",  msQuals,  true);
 
   /* Raw JSON response */
-  jsonOutput.textContent=JSON.stringify(r,null,2);
+  jsonOutput.textContent = JSON.stringify(r, null, 2);
 }
 
-/* Restore previous evaluation after reload */
-var stored=loadResult();
+/* ============================================================
+   Restore previous evaluation after reload
+============================================================ */
+var stored = loadResult();
 
-if(stored){
-  try{
-    renderResult(stored.payload,stored.elapsed);
+if (stored) {
+  try {
+    renderResult(stored.payload, stored.elapsed);
     resultContainer.classList.add("show");
     restoreNotice.classList.add("show");
-  }catch(e){
-    console.warn("Could not restore previous result:",e);
+  } catch (e) {
+    console.warn("Could not restore previous result:", e);
     clearStoredResult();
   }
 }
 
-/* Copy JSON */
-copyJsonBtn.addEventListener("click",function(event){
+/* ============================================================
+   Copy JSON
+============================================================ */
+copyJsonBtn.addEventListener("click", function(event){
   event.preventDefault();
   event.stopPropagation();
 
-  var text=jsonOutput.textContent||"";
+  var text = jsonOutput.textContent || "";
 
-  var done=function(){
-    var orig="📋 Copy";
-    copyJsonBtn.textContent="✅ Copied!";
+  var done = function(){
+    var orig = copyJsonBtn.innerHTML;
+    copyJsonBtn.innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M20 6L9 17l-5-5"/></svg> Copied!';
     setTimeout(function(){
-      copyJsonBtn.textContent=orig;
-    },1500);
+      copyJsonBtn.innerHTML = orig;
+    }, 1500);
   };
 
-  if(navigator.clipboard&&navigator.clipboard.writeText){
+  if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(done).catch(function(){
-      fallbackCopy(text,done);
+      fallbackCopy(text, done);
     });
-  }else{
-    fallbackCopy(text,done);
+  } else {
+    fallbackCopy(text, done);
   }
 
   return false;
 });
 
-function fallbackCopy(text,done){
-  var ta=document.createElement("textarea");
-  ta.value=text;
-  ta.setAttribute("readonly","");
-  ta.style.position="fixed";
-  ta.style.top="-1000px";
+function fallbackCopy(text, done){
+  var ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "");
+  ta.style.position = "fixed";
+  ta.style.top = "-1000px";
   document.body.appendChild(ta);
   ta.select();
 
-  try{
+  try {
     document.execCommand("copy");
     done();
-  }catch(e){
+  } catch (e) {
     window.alert("Copy failed — please select the JSON manually.");
   }
 
   document.body.removeChild(ta);
 }
 
-/* Tabs */
-Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(tab){
-  tab.addEventListener("click",function(event){
+/* ============================================================
+   Tabs
+============================================================ */
+Array.prototype.forEach.call(document.querySelectorAll(".tab"), function(tab){
+  tab.addEventListener("click", function(event){
     event.preventDefault();
     event.stopPropagation();
 
-    Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(t){
+    Array.prototype.forEach.call(document.querySelectorAll(".tab"), function(t){
       t.classList.remove("active");
     });
 
-    Array.prototype.forEach.call(document.querySelectorAll(".tab-content"),function(c){
-      c.classList.remove("active");
-    });
+    Array.prototype.forEach.call(
+      document.querySelectorAll(".tab-content"),
+      function(c){ c.classList.remove("active"); }
+    );
 
     tab.classList.add("active");
 
-    var target=$("tab-"+tab.getAttribute("data-tab"));
-    if(target)target.classList.add("active");
+    var target = $("tab-" + tab.getAttribute("data-tab"));
+    if (target) target.classList.add("active");
 
     return false;
   });
 });
 
-/* Clear evaluation result */
-clearBtn.addEventListener("click",function(event){
+/* ============================================================
+   Clear evaluation result
+============================================================ */
+clearBtn.addEventListener("click", function(event){
   event.preventDefault();
   event.stopPropagation();
 
@@ -900,12 +2292,12 @@ clearBtn.addEventListener("click",function(event){
   restoreNotice.classList.remove("show");
   hideError();
   clearStoredResult();
-  jsonOutput.textContent="";
+  jsonOutput.textContent = "";
 
-  try{
-    window.scrollTo({top:0,behavior:"smooth"});
-  }catch(e){
-    window.scrollTo(0,0);
+  try {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } catch (e) {
+    window.scrollTo(0, 0);
   }
 
   return false;
