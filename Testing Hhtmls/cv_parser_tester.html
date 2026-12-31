@@ -548,7 +548,7 @@
           html: "<div>" + esc((res.data && res.data.message) || ("HTTP " + res.status)) + "</div>",
           json: res.data
         });
-      } else {
+      } else { 
         renderCVResult("cvIdResult", res.data);
       }
     } catch (err) {
