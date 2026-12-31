@@ -133,7 +133,7 @@ def get_recommended_jobs(request):
     )
 
     # Minimum recommendation score
-    minimum_match_score = 80
+    minimum_match_score = 69
 
     # Filter recommended jobs
     recommended_jobs = filter_recommended_jobs(
