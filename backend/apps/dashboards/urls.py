@@ -85,6 +85,11 @@ from .hr_views.jobs_views import (
     hr_jobs_list_create,
     hr_job_detail,
 )
+
+from .hr_views.applications_views import (
+    hr_applications_list,
+    hr_application_detail,
+)
 urlpatterns = [
 
     # ==========================================
@@ -459,6 +464,18 @@ path(
     "hr/jobs/<int:job_id>/",
     hr_job_detail,
     name="hr-job-detail",
+),
+
+path(
+    "hr/applications/",
+    hr_applications_list,
+    name="hr-applications-list",
+),
+
+path(
+    "hr/applications/<int:application_id>/",
+    hr_application_detail,
+    name="hr-application-detail",
 ),
 ]
 
