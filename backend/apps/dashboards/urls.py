@@ -64,6 +64,24 @@ from .hr_views.profile_views import (
     hr_my_profile,
     hr_my_profile_update,
 )
+
+
+
+
+from .hr_views.masterdata_views import (
+    hr_skills_list_create,
+    hr_skill_detail,
+    hr_qualifications_list_create,
+    hr_qualification_detail,
+    hr_languages_list_create,
+    hr_language_detail,
+    hr_job_categories_list_create,
+    hr_job_category_detail,
+    hr_job_subcategories_list_create,
+    hr_job_subcategory_detail,
+)
+
+
 urlpatterns = [
 
     # ==========================================
@@ -366,7 +384,64 @@ path(
 ),
 
 
+# ============================================================
+# HR MASTER DATA
+# ============================================================
 
+path(
+    "hr/masterdata/skills/",
+    hr_skills_list_create,
+    name="hr-skills-list-create",
+),
+path(
+    "hr/masterdata/skills/<int:skill_id>/",
+    hr_skill_detail,
+    name="hr-skill-detail",
+),
+
+path(
+    "hr/masterdata/qualifications/",
+    hr_qualifications_list_create,
+    name="hr-qualifications-list-create",
+),
+path(
+    "hr/masterdata/qualifications/<int:qualification_id>/",
+    hr_qualification_detail,
+    name="hr-qualification-detail",
+),
+
+path(
+    "hr/masterdata/languages/",
+    hr_languages_list_create,
+    name="hr-languages-list-create",
+),
+path(
+    "hr/masterdata/languages/<int:lang_id>/",
+    hr_language_detail,
+    name="hr-language-detail",
+),
+
+path(
+    "hr/masterdata/job-categories/",
+    hr_job_categories_list_create,
+    name="hr-job-categories-list-create",
+),
+path(
+    "hr/masterdata/job-categories/<int:category_id>/",
+    hr_job_category_detail,
+    name="hr-job-category-detail",
+),
+
+path(
+    "hr/masterdata/job-subcategories/",
+    hr_job_subcategories_list_create,
+    name="hr-job-subcategories-list-create",
+),
+path(
+    "hr/masterdata/job-subcategories/<int:subcategory_id>/",
+    hr_job_subcategory_detail,
+    name="hr-job-subcategory-detail",
+),
 
 ]
 
