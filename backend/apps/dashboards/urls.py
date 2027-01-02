@@ -81,7 +81,10 @@ from .hr_views.masterdata_views import (
     hr_job_subcategory_detail,
 )
 
-
+from .hr_views.jobs_views import (
+    hr_jobs_list_create,
+    hr_job_detail,
+)
 urlpatterns = [
 
     # ==========================================
@@ -442,7 +445,21 @@ path(
     hr_job_subcategory_detail,
     name="hr-job-subcategory-detail",
 ),
+# ============================================================
+# HR JOB MANAGEMENT APIs
+# ============================================================
 
+path(
+    "hr/jobs/",
+    hr_jobs_list_create,
+    name="hr-jobs-list-create",
+),
+
+path(
+    "hr/jobs/<int:job_id>/",
+    hr_job_detail,
+    name="hr-job-detail",
+),
 ]
 
 # from django.urls import path
